@@ -36,6 +36,7 @@ func (e *engine) Update() error {
 	}
 
 	g.clock += dt
+	g.sceneElapsed += dt
 	g.tickFlash(dt)
 	g.Input.Poll()
 	g.transition.update(dt)

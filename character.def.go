@@ -28,10 +28,11 @@ type Character struct {
 	// are known — a bio for a dossier or a codex screen. Nil keeps the
 	// character out of such a screen.
 	Lore Text
-	// Poses are the sprites the character is drawn with, one per Pose the
-	// artwork covers. Nil, or a Pose with no entry, falls back to Idle; no
-	// Idle draws the placeholder figure sized W by H.
-	Poses map[Pose]*Sprite
+	// Poses are the pictures the character is drawn with, one per Pose the
+	// artwork covers: a [Sprite] or an [Animation]. Nil, or a Pose with no
+	// entry, falls back to Idle; no Idle draws the placeholder figure sized
+	// W by H.
+	Poses map[Pose]Picture
 	// Speed is how fast the character walks, in pixels per second.
 	Speed float64
 	// SpeechColor is the colour of the character's lines; nil, or a

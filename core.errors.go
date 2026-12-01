@@ -19,6 +19,11 @@ var (
 	ErrNoStartScene = errors.New("inkwell: StartScene not set or unknown scene")
 	// ErrNoStartStage is a game whose StartStage is nil or not registered.
 	ErrNoStartStage = errors.New("inkwell: StartStage not set or unknown stage")
+	// ErrBadPicture is a picture that cannot be drawn as written: an
+	// animated background layer, a Prop with no Picture, an Animation whose
+	// Tag its Data lacks, whose Data cannot be parsed, or whose strip width
+	// its Frames does not divide.
+	ErrBadPicture = errors.New("inkwell: bad picture")
 	// ErrNotStored is what a Store's Read returns for a key nothing has
 	// written yet.
 	ErrNotStored = errors.New("inkwell: nothing stored under this key")

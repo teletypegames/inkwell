@@ -519,7 +519,9 @@
 // along the bottom edge, a counter — is the layer at 1, which everybody walks
 // behind. A layer's Asset need not be registered, a missing lowest layer is
 // the usual placeholder, a missing layer above it draws nothing, and an
-// empty Layers leaves the theme's backdrop showing.
+// empty Layers leaves the theme's backdrop showing. A layer above the
+// background may be animated, and Props place pictures in the scene; see
+// Animation below.
 //
 // A nil Actors means the usual cast, Game.Player at that character's Start;
 // an empty non-nil slice is an empty scene. Only the current scene's cast is
@@ -630,18 +632,117 @@
 // up in the characters first and the speakers second, and a name found in
 // neither speaks in a bubble under its own name.
 //
-// A [Sprite] is a picture or a sequence of them: a sheet and the frames cut
-// from it, in order, at FrameTime seconds each, looping or holding the last.
-// No frames means the whole sheet is the one frame, so a still item and a
-// walking character are the same type. Character.Poses gives one Sprite per
-// [Pose], and the engine picks the pose: PoseWalk while moving, PoseTalk while
-// the character's line is up, PoseWait after standing still for a while,
-// PoseIdle otherwise — or whatever [SetPose] holds until the character next
-// walks or speaks. A pose the art does not cover falls back to PoseIdle, and
-// no PoseIdle draws the placeholder. Direction is not a second sheet: a
-// Sprite says which way it Faces ([Facing]), the character remembers the way
+// Character.Poses gives one [Picture] — a [Sprite] or an [Animation], see
+// Animation below — per [Pose], and the engine picks the pose: PoseWalk
+// while moving, PoseTalk while the character's line is up, PoseWait after
+// standing still for a while, PoseIdle otherwise — or whatever [SetPose]
+// holds until the character next walks or speaks. A pose the art does not
+// cover falls back to PoseIdle, and no PoseIdle draws the placeholder.
+// Direction is not a second sheet: a picture says which way its artwork
+// Faces ([Facing]), the character remembers the way
 // it last moved, and the frame is mirrored when the two differ; the facing
 // survives a save.
+//
+// # Animation
+//
+// Every picture slot but a scene's background takes a [Picture]: a
+// character's poses, an item's Sprite (in the inventory and on the
+// cursor), a scene layer above the background, and a [Prop]. Two types are
+// Pictures.
+//
+// A [Sprite] is a sheet and the frames cut from it, listed by hand, at
+// FrameTime seconds each, looping or holding the last. No frames means the
+// whole sheet is the one frame, so a still item is a Sprite with a Sheet
+// alone.
+//
+// An [Animation] is a strip: phases drawn side by side at equal width in
+// one row, which is what LibreSprite's sheet export and WarpEngine Paint's
+// ebitengine export (columns 0, the default) write. The code says how many
+// phases the strip has and how fast they play; Mode is [PlayLoop] (the
+// zero value), [PlayOnce], which holds the last frame, or [PlayPingPong]:
+//
+//	var Paul = CharacterManager.Register(&inkwell.Character{
+//		Name: "paul",
+//		W:    24, H: 56,
+//		Poses: map[inkwell.Pose]inkwell.Picture{
+//			inkwell.PoseIdle: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "paul-idle", Path: "assets/sprite/paul_idle.png"}, Frames: 4, FPS: 4},
+//			inkwell.PoseWalk: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "paul-walk", Path: "assets/sprite/paul_walk.png"}, Frames: 8, FPS: 12},
+//			inkwell.PoseTalk: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "paul-talk", Path: "assets/sprite/paul_talk.png"}, Frames: 2, FPS: 6},
+//		},
+//	})
+//
+// Paint and LibreSprite also write an Aseprite JSON beside the strip, with
+// every frame's rectangle and duration and the frameTags. Name it as Data
+// and the frames and their timing come from the file, Frames and FPS are
+// ignored, and Tag plays one tag's range in its direction (forward,
+// reverse, pingpong), so one sheet holds every pose:
+//
+//	var officerSheet = &inkwell.Asset{Name: "officer", Path: "assets/sprite/officer.png"}
+//	var officerData = &inkwell.Asset{Name: "officer-data", Path: "assets/sprite/officer.json"}
+//
+//	var Officer = CharacterManager.Register(&inkwell.Character{
+//		Name: "officer_on_guard",
+//		Poses: map[inkwell.Pose]inkwell.Picture{
+//			inkwell.PoseIdle: &inkwell.Animation{Sheet: officerSheet, Data: officerData, Tag: "idle"},
+//			inkwell.PoseWalk: &inkwell.Animation{Sheet: officerSheet, Data: officerData, Tag: "walk"},
+//			inkwell.PoseTalk: &inkwell.Animation{Sheet: officerSheet, Data: officerData, Tag: "talk"},
+//		},
+//	})
+//
+// The JSON is read through [AssetFS] on first use and parsed once per
+// Asset. An item animates on the game clock:
+//
+//	var MysteryTape = ItemManager.Register(&inkwell.Item{
+//		Name:   "mystery_tape",
+//		Sprite: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "tape", Path: "assets/item/tape.png"}, Frames: 6, FPS: 8},
+//	})
+//
+// A character's pose starts from its first frame whenever the pose
+// changes, so a PlayOnce pose plays once and holds. Scene layers and props
+// animate on the time since the scene was entered, so a PlayOnce prop plays
+// again on every visit.
+//
+// A scene's background, its lowest layer, stays a still Asset. A layer
+// above it may be a Picture instead, and its frames are fitted exactly as
+// the background is, at the background image's scale and corner: under
+// [FitCover] a 320×150 frame over a 320×150 background lies on it pixel for
+// pixel. A [Prop] is a picture placed in the scene, its feet At a screen
+// point like a character's. A zero W or H is the frame's own size times the
+// scene's picture scale — the factor the background is fitted by, the same
+// on both axes under FitCover and each axis's own under FitStretch — so art
+// drawn at the background's scale needs no size. Z 0 sorts the prop with
+// the cast by Y; a negative Z draws it behind every character, a positive
+// Z in front; When, if set, draws it only while the condition holds:
+//
+//	var Alley = SceneManager.Register(&inkwell.Scene{
+//		Name: "alley",
+//		Layers: []inkwell.SceneLayer{
+//			{Asset: &inkwell.Asset{Name: "alley", Path: "assets/bg/alley.png"}, Z: -1},
+//			{Picture: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "alley-rain", Path: "assets/fg/alley_rain.png"}, Frames: 3, FPS: 10}, Z: 1},
+//		},
+//		Props: []inkwell.Prop{
+//			{Name: "neon", Picture: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "neon", Path: "assets/prop/neon.png"}, Frames: 2, FPS: 2},
+//				At: inkwell.Point{X: 512, Y: 120}, Z: -1},
+//			{Name: "lid", Picture: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "lid", Path: "assets/prop/lid_fall.png"}, Frames: 5, FPS: 10, Mode: inkwell.PlayOnce},
+//				At: inkwell.Point{X: 300, Y: 230}, When: inkwell.Given{Flag: "noodle_released"}},
+//		},
+//	})
+//
+// The drawing side: a new animation is an .aseprite file under assets_src/
+// with its frames and tags, drawn in LibreSprite or WarpEngine Paint. Paint
+// exports it as we.paint.json says,
+//
+//	"assets_src/sprite/officer.aseprite": { "path": "assets/sprite/officer.png" }
+//
+// into assets/sprite/officer.png, the phases in one row, and officer.json
+// beside it. The code then gives either Frames and FPS, or Data and Tag.
+//
+// [Game.Validate] reports, wrapped in [ErrBadPicture], an animated
+// background layer, a Prop with no Picture, Data that does not parse, a Tag
+// the Data lacks, and a strip whose width (read from the PNG header) its
+// Frames does not divide. A file that is missing is not an error there —
+// it draws as a placeholder like any asset — and while the game runs a
+// fault found at the first draw is logged once rather than fatal.
 //
 // # Dialogs and scripts
 //
@@ -1053,7 +1154,8 @@
 // It checks that StartScene and StartStage are set and registered; that a
 // Stage that holds has a registered Next; that every scene actor's character,
 // and every exit's target, is registered (a nil target means "back the way
-// you came"); that Player, when set, is registered; that every achievement
+// you came"); that every picture can be drawn as written (see Animation);
+// that Player, when set, is registered; that every achievement
 // has a When; and that the active theme is registered. Most of what such a
 // validator would check is a type here: a scene, an item or a dialog is
 // referred to by pointer, so an unknown one is a compile error. Duplicate
@@ -1101,7 +1203,7 @@
 //
 // The sentinel errors — [ErrNoStartScene], [ErrNoStartStage],
 // [ErrUnknownScene], [ErrUnknownStage], [ErrUnknownCharacter],
-// [ErrUnknownAsset], [ErrUnknownScript] and [ErrNotStored] — are wrapped with
+// [ErrUnknownAsset], [ErrUnknownScript], [ErrBadPicture] and [ErrNotStored] — are wrapped with
 // context and checked with errors.Is. Manager.Register and MustGet panic
 // instead of returning an error, because they signal construction-time bugs
 // that should crash loudly in development.

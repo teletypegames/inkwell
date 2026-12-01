@@ -1,13 +1,17 @@
 package inkwell
 
 import (
+	"fmt"
 	"hash/fnv"
 	"image"
 	"image/color"
 	_ "image/jpeg"
 	_ "image/png"
+	"io"
 
 	"github.com/hajimehoshi/ebiten/v2"
+
+	iwsprite "git.teletypegames.org/engines/inkwell/sprite"
 )
 
 // AssetManager is the registry of a game's Assets, keyed by name; see
@@ -20,6 +24,8 @@ type AssetManager = Manager[*Asset]
 type loadedAssets struct {
 	images             map[*Asset]*ebiten.Image
 	placeholders       map[*Asset]bool
+	sheets             map[*Asset]sheetLoad
+	checked            map[*Animation]bool
 	missing            *ebiten.Image
 	defaultW, defaultH int
 }
@@ -28,6 +34,8 @@ func newLoadedAssets(w, h int) *loadedAssets {
 	return &loadedAssets{
 		images:       make(map[*Asset]*ebiten.Image),
 		placeholders: make(map[*Asset]bool),
+		sheets:       make(map[*Asset]sheetLoad),
+		checked:      make(map[*Animation]bool),
 		defaultW:     w,
 		defaultH:     h,
 	}
@@ -57,6 +65,71 @@ func (la *loadedAssets) image(a *Asset) *ebiten.Image {
 
 func (la *loadedAssets) isPlaceholder(a *Asset) bool {
 	return a == nil || la.placeholders[a]
+}
+
+// sheetLoad is the outcome of reading one Aseprite JSON file.
+type sheetLoad struct {
+	data *iwsprite.SheetData
+	err  error
+}
+
+// sheetData reads and parses an Animation's Data once, through openAsset
+// so AssetFS applies, and hands back the same result after. A file that
+// cannot be read or parsed is an error, logged the first time.
+func (la *loadedAssets) sheetData(a *Asset) (*iwsprite.SheetData, error) {
+	if l, ok := la.sheets[a]; ok {
+		return l.data, l.err
+	}
+	var l sheetLoad
+	raw, err := readAsset(a.Path)
+	if err == nil {
+		var d iwsprite.SheetData
+		d, err = iwsprite.ParseAseprite(raw)
+		l.data = &d
+	}
+	if err != nil {
+		l = sheetLoad{err: fmt.Errorf("sheet data %q: %w", a.Name, err)}
+		logf("%v", l.err)
+	}
+	la.sheets[a] = l
+	return l.data, l.err
+}
+
+// bindAnimation hands anim the contents of its Data if it has Data and is
+// not bound yet; an unreadable file leaves it unbound, playing its first
+// frame as the whole sheet.
+func (la *loadedAssets) bindAnimation(anim *Animation) {
+	if anim.Bound() {
+		return
+	}
+	if d, err := la.sheetData(anim.Data); err == nil {
+		anim.Bind(d)
+	}
+}
+
+// readAsset reads a whole asset file through openAsset.
+func readAsset(path string) ([]byte, error) {
+	f, err := openAsset(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(f)
+}
+
+// imageWidth is the width of the picture at path read from its header
+// alone, or 0 when it cannot be read.
+func imageWidth(path string) int {
+	f, err := openAsset(path)
+	if err != nil {
+		return 0
+	}
+	defer f.Close()
+	cfg, _, err := image.DecodeConfig(f)
+	if err != nil {
+		return 0
+	}
+	return cfg.Width
 }
 
 func loadImageFile(path string) *ebiten.Image {

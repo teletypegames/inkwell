@@ -95,7 +95,7 @@ func (c *CharacterPanel) BlocksClickAt(ctx *UICtx, p Point) bool {
 // drawCharacterPortrait renders a tiny version of the character's
 // placeholder shape (or sprite if available) inside the panel.
 func drawCharacterPortrait(dst *ebiten.Image, g *Game, c *Character, x, y, w, h float64) {
-	if drawSprite(dst, g, c.Poses[PoseIdle], 0, FacingRight, x, y, w, h) {
+	if drawPicture(dst, g, c.Poses[PoseIdle], 0, FacingRight, x, y, w, h) {
 		return
 	}
 	bodyCol := color.RGBA{200, 200, 200, 255}

@@ -11,9 +11,13 @@ type Scene struct {
 	// screen as [Game.SceneFit] says (the whole window by default), at a
 	// depth Z, with the cast at 0. A negative Z is behind every character —
 	// the background is -1 — and a positive Z is in front of every
-	// character, a foreground the player walks behind. Nothing here leaves
+	// character, a foreground the player walks behind. A layer above the
+	// background may be animated (SceneLayer.Picture). Nothing here leaves
 	// the theme's backdrop showing — a scene that is all widgets.
 	Layers []SceneLayer
+	// Props are pictures placed in the scene — a lamp, a clock — drawn
+	// with the cast by depth and Y; see [Prop].
+	Props []Prop
 	// Music starts when the scene is entered and keeps playing until a
 	// scene or Stage with different music is. Nil changes nothing.
 	Music     *Music

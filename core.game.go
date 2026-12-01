@@ -143,7 +143,10 @@ type Game struct {
 	speech     speechState
 	talking    string
 	clock      float64
-	dialog     *runtimeDialog
+	// sceneElapsed is the seconds since the current scene was entered,
+	// the clock scene layers and props animate on.
+	sceneElapsed float64
+	dialog       *runtimeDialog
 
 	// in-game message log for ChatLog widgets; ring buffer behavior.
 	messages    []LogMessage
@@ -391,15 +394,6 @@ func (g *Game) SetSpeech(speaker, text string) {
 // ClearSpeech takes the line SetSpeech put up down again.
 func (g *Game) ClearSpeech() { g.speech = speechState{} }
 
-// itemFrame is the frame an item's sprite shows now: items animate on the
-// game clock, because an inventory slot keeps no state of its own.
-func itemFrame(g *Game, s *Sprite) int {
-	if s == nil {
-		return 0
-	}
-	return s.FrameAt(g.clock)
-}
-
 // FlashLine puts up a status-line message for about two seconds of game
 // time, replacing the one up now. The game loop counts it down every frame
 // and clears it, so it expires whether or not a [StatusLine] is showing it;
@@ -637,6 +631,7 @@ func (g *Game) startWorld() {
 	g.currentScene = g.StartScene.Name
 	g.State.NoteVisit(g.currentScene)
 	g.placeActors(g.currentScene)
+	g.sceneElapsed = 0
 	g.resetTriggers()
 	g.started = true
 

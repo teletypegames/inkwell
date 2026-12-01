@@ -33,7 +33,7 @@ func (g *Game) tickPose(c *runtimeChar, dt float64) {
 	}
 }
 
-// sprite is the Sprite for the character's current pose, or nil.
-func (c *runtimeChar) sprite() *Sprite {
+// sprite is the Picture for the character's current pose, or nil.
+func (c *runtimeChar) sprite() Picture {
 	return c.def.Poses[c.pose]
 }

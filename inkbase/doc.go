@@ -25,7 +25,7 @@
 //     and what the player has come to know.
 //   - [Action], [Runner], [Status] and [Ctx] are the action framework, and
 //     [Condition] the predicate every gate is made of.
-//   - [Asset] (a picture), [SceneLayer], and [Audible] with [Voice], [Music]
+//   - [Asset] (a picture) and [Audible] with [Voice], [Music]
 //     and [Sound] are the media types.
 //   - [Script] is a named Action; [Talker] and [Delivery] are who a line is
 //     given to and how it reaches the player; [LogKind] and

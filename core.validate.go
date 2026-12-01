@@ -1,6 +1,10 @@
 package inkwell
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+)
 
 // Validate cross-checks what the types cannot: that the game has somewhere
 // to open, that a Stage which holds has somewhere to go, and that the
@@ -34,6 +38,9 @@ func (g *Game) Validate() error {
 			}
 		}
 	}
+	if err := g.validatePictures(); err != nil {
+		return err
+	}
 	if g.Player != nil && !g.CharacterManager.Has(g.Player.Name) {
 		return fmt.Errorf("%w: player %q", ErrUnknownCharacter, g.Player.Name)
 	}
@@ -46,6 +53,70 @@ func (g *Game) Validate() error {
 		return fmt.Errorf("inkwell: no active theme (got %q)", g.activeTheme)
 	}
 	return nil
+}
+
+// validatePictures checks every picture the game draws: no animated
+// background layer, no Prop without a Picture, and every Animation checked
+// against its files (see checkPicture).
+func (g *Game) validatePictures() error {
+	for _, s := range g.SceneManager.All() {
+		layers := sortedLayers(s)
+		for i, l := range layers {
+			if i == 0 && l.Picture != nil {
+				return fmt.Errorf("%w: scene %q: the background layer (Z %d) is a Picture; it must be a still Asset", ErrBadPicture, s.Name, l.Z)
+			}
+			if err := g.checkPicture(l.Picture); err != nil {
+				return fmt.Errorf("%w: scene %q layer Z %d: %w", ErrBadPicture, s.Name, l.Z, err)
+			}
+		}
+		for _, p := range s.Props {
+			if p.Picture == nil {
+				return fmt.Errorf("%w: scene %q prop %q has no Picture", ErrBadPicture, s.Name, p.Name)
+			}
+			if err := g.checkPicture(p.Picture); err != nil {
+				return fmt.Errorf("%w: scene %q prop %q: %w", ErrBadPicture, s.Name, p.Name, err)
+			}
+		}
+	}
+	for _, c := range g.CharacterManager.All() {
+		for pose, p := range c.Poses {
+			if err := g.checkPicture(p); err != nil {
+				return fmt.Errorf("%w: character %q pose %d: %w", ErrBadPicture, c.Name, pose, err)
+			}
+		}
+	}
+	for _, it := range g.ItemManager.All() {
+		if err := g.checkPicture(it.Sprite); err != nil {
+			return fmt.Errorf("%w: item %q: %w", ErrBadPicture, it.Name, err)
+		}
+	}
+	return nil
+}
+
+// checkPicture checks an Animation against its files: its Data is read and
+// bound, and must parse; its Tag must be in the Data; and a strip's width,
+// read from the image header, must divide into Frames. A file that does
+// not exist is not an error here — it is drawn as a placeholder, like any
+// missing asset — and neither is anything that is not an Animation.
+func (g *Game) checkPicture(p Picture) error {
+	anim, ok := p.(*Animation)
+	if !ok || anim == nil {
+		return nil
+	}
+	if anim.Data != nil && !anim.Bound() {
+		d, err := g.loaded.sheetData(anim.Data)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		if d != nil {
+			anim.Bind(d)
+		}
+	}
+	width := 0
+	if anim.Sheet != nil {
+		width = imageWidth(anim.Sheet.Path)
+	}
+	return anim.Check(width)
 }
 
 func entityName(named Named) string {

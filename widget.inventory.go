@@ -177,10 +177,7 @@ func (b *InventoryBar) Draw(dst *ebiten.Image, ctx *UICtx) {
 				continue
 			}
 			inset := 1.0
-			if it.Sprite != nil && it.Sprite.Sheet != nil && g.loaded.isPlaceholder(it.Sprite.Sheet) {
-				_ = g.loaded.image(it.Sprite.Sheet)
-			}
-			if !drawSprite(dst, g, it.Sprite, itemFrame(g, it.Sprite), FacingRight, r.X+inset, r.Y+inset, r.W-2*inset, r.H-2*inset) {
+			if !drawPicture(dst, g, it.Sprite, g.clock, FacingRight, r.X+inset, r.Y+inset, r.W-2*inset, r.H-2*inset) {
 				vector.DrawFilledRect(dst,
 					float32(r.X)+2, float32(r.Y)+2,
 					float32(r.W)-4, float32(r.H)-4,

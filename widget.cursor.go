@@ -34,7 +34,7 @@ func (c *Cursor) Draw(dst *ebiten.Image, ctx *UICtx) {
 	x, y := g.Input.Pos()
 	if sel := g.Inventory.Selected(); sel != "" {
 		if it, ok := g.ItemManager.Get(sel); ok {
-			if drawSprite(dst, g, it.Sprite, itemFrame(g, it.Sprite), FacingRight, float64(x-8), float64(y-8), 16, 16) {
+			if drawPicture(dst, g, it.Sprite, g.clock, FacingRight, float64(x-8), float64(y-8), 16, 16) {
 				return
 			}
 		}
