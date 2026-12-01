@@ -17,7 +17,9 @@ type Prop struct {
 	// not be nil.
 	Picture Picture
 	// At is the prop's feet, the bottom centre of its box, in screen
-	// pixels, as a character's position is.
+	// pixels, as a character's position is: world coordinates in a
+	// scrolling scene (see [Game.SceneView]), so the prop scrolls with the
+	// picture.
 	At Point
 	// W and H are the drawn size. A zero one is the frame's own size on
 	// that axis times the scene's picture scale on it: the factor the
@@ -118,15 +120,15 @@ func propSize(p *Prop, fw, fh int, sx, sy float64) (w, h float64) {
 	return w, h
 }
 
-// drawProp paints a prop's current frame with its feet at At, sized by
-// propSize with the picture scale sx, sy. A placeholder sheet draws
-// nothing.
-func drawProp(dst *ebiten.Image, g *Game, p *Prop, sx, sy float64) {
+// drawProp paints a prop's current frame with its feet at At, CameraX cam
+// to the left, sized by propSize with the picture scale sx, sy. A
+// placeholder sheet draws nothing.
+func drawProp(dst *ebiten.Image, g *Game, p *Prop, sx, sy, cam float64) {
 	img, ok := g.pictureSheet(p.Picture)
 	if !ok {
 		return
 	}
 	r := p.Picture.FrameRect(img, p.Picture.FrameAt(g.sceneElapsed))
 	w, h := propSize(p, r.Dx(), r.Dy(), sx, sy)
-	drawPicture(dst, g, p.Picture, g.sceneElapsed, p.Picture.ArtFacing(), p.At.X-w/2, p.At.Y-h, w, h)
+	drawPicture(dst, g, p.Picture, g.sceneElapsed, p.Picture.ArtFacing(), p.At.X-cam-w/2, p.At.Y-h, w, h)
 }

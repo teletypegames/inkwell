@@ -12,7 +12,8 @@ import (
 // is in front.
 type SceneLayer struct {
 	// Asset is the plane as a still image, fitted to the screen on its own
-	// as [Game.SceneFit] says.
+	// as [Game.SceneFit] says; with [Game.SceneView] set it is laid over
+	// the background's whole drawn rectangle instead, and scrolls with it.
 	Asset *Asset
 	// Picture is the plane as a [Sprite] or an [Animation], animated on the
 	// time since the scene was entered; it wins over Asset. Its frames are
@@ -38,20 +39,26 @@ func sortedLayers(s *Scene) []SceneLayer {
 // The lowest layer is the picture, and a missing file there is the usual
 // named placeholder; a missing layer above it is a missing piece of
 // transparency, which is nothing, so it is skipped rather than painted as a
-// plate over the scene.
+// plate over the scene. Everything is drawn CameraX to the left of its
+// world position.
 func drawScene(dst *ebiten.Image, g *Game, s *Scene) {
 	layers := sortedLayers(s)
-	bgW, bgH := backgroundSize(g, layers)
+	geo := g.layersGeometry(layers)
+	cam := g.cameraX
 	next := 0
 	paint := func() {
 		layer := layers[next]
 		switch {
 		case layer.Picture != nil:
-			drawPictureLayer(dst, g, layer.Picture, bgW, bgH)
+			drawPictureLayer(dst, g, layer.Picture, geo, cam)
 		default:
 			g.loaded.image(layer.Asset)
 			if next == 0 || !g.loaded.isPlaceholder(layer.Asset) {
-				drawLayer(dst, g, layer.Asset)
+				if g.SceneView > 0 {
+					drawPlacedLayer(dst, g, layer.Asset, geo, cam)
+				} else {
+					drawLayer(dst, g, layer.Asset)
+				}
 			}
 		}
 		next++
@@ -59,20 +66,19 @@ func drawScene(dst *ebiten.Image, g *Game, s *Scene) {
 	for next < len(layers) && layers[next].Z <= 0 {
 		paint()
 	}
-	sx, sy, _, _ := fitPlacement(g.SceneFit, bgW, bgH, g.Width, g.Height, g.SceneArea())
 	behind, cast, front := splitProps(g, s)
 	for _, p := range behind {
-		drawProp(dst, g, p, sx, sy)
+		drawProp(dst, g, p, geo.sx, geo.sy, cam)
 	}
 	for _, e := range castOrder(sortedChars(g, s), cast) {
 		if e.char != nil {
-			drawCharacter(dst, g, e.char)
+			drawCharacter(dst, g, e.char, cam)
 		} else {
-			drawProp(dst, g, e.prop, sx, sy)
+			drawProp(dst, g, e.prop, geo.sx, geo.sy, cam)
 		}
 	}
 	for _, p := range front {
-		drawProp(dst, g, p, sx, sy)
+		drawProp(dst, g, p, geo.sx, geo.sy, cam)
 	}
 	for next < len(layers) {
 		paint()
@@ -90,32 +96,42 @@ func backgroundSize(g *Game, layers []SceneLayer) (w, h int) {
 	return b.Dx(), b.Dy()
 }
 
-// fitPlacement is how a w×h background is fitted to the screen: the scale
-// on each axis and the background's top-left corner. FitStretch stretches
-// it over the winW×winH window, each axis on its own; FitCover scales both
-// axes by the one factor that covers area, centred on it. A zero size
-// fits at scale 1 at the corner of the window (FitStretch) or the area
-// (FitCover).
-func fitPlacement(fit SceneFit, w, h, winW, winH int, area Rectangle) (sx, sy, x, y float64) {
-	if fit == FitCover {
-		if w <= 0 || h <= 0 {
-			return 1, 1, area.X, area.Y
-		}
-		scale, x, y := coverPlacement(w, h, area)
-		return scale, scale, x, y
+// drawPlacedLayer paints a still layer over the background's whole drawn
+// rectangle, CameraX cam to the left, as a scrolling scene draws every
+// still layer; under FitCover it is clipped to the scene area.
+func drawPlacedLayer(dst *ebiten.Image, g *Game, asset *Asset, geo sceneGeometry, cam float64) {
+	if asset == nil || geo.w <= 0 || geo.h <= 0 {
+		return
 	}
-	if w <= 0 || h <= 0 {
-		return 1, 1, 0, 0
+	img := g.loaded.image(asset)
+	w, h := img.Bounds().Dx(), img.Bounds().Dy()
+	if w == 0 || h == 0 {
+		return
 	}
-	return float64(winW) / float64(w), float64(winH) / float64(h), 0, 0
+	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Scale(geo.worldWidth()/float64(w), float64(geo.h)*geo.sy/float64(h))
+	op.GeoM.Translate(geo.x-cam, geo.y)
+	drawClipped(dst, g, img, op)
+}
+
+// drawClipped draws img with op, clipped to the scene area under FitCover
+// and over the whole of dst otherwise.
+func drawClipped(dst *ebiten.Image, g *Game, img *ebiten.Image, op *ebiten.DrawImageOptions) {
+	if g.SceneFit == FitCover {
+		area := g.SceneArea()
+		clip := dst.SubImage(image.Rect(int(area.X), int(area.Y), int(area.X+area.W), int(area.Y+area.H))).(*ebiten.Image)
+		clip.DrawImage(img, op)
+		return
+	}
+	dst.DrawImage(img, op)
 }
 
 // drawPictureLayer paints the current frame of an animated layer at the
-// background's placement, so a frame of the background's size covers it
-// exactly; with no background size the frame is fitted by its own. Under
-// FitCover it is clipped to the scene area. A placeholder sheet draws
-// nothing.
-func drawPictureLayer(dst *ebiten.Image, g *Game, p Picture, bgW, bgH int) {
+// background's placement geo, CameraX cam to the left, so a frame of the
+// background's size covers it exactly; with no background the frame is
+// fitted by its own size. Under FitCover it is clipped to the scene area.
+// A placeholder sheet draws nothing.
+func drawPictureLayer(dst *ebiten.Image, g *Game, p Picture, geo sceneGeometry, cam float64) {
 	img, ok := g.pictureSheet(p)
 	if !ok {
 		return
@@ -124,19 +140,11 @@ func drawPictureLayer(dst *ebiten.Image, g *Game, p Picture, bgW, bgH int) {
 	if r.Dx() <= 0 || r.Dy() <= 0 {
 		return
 	}
-	if bgW <= 0 || bgH <= 0 {
-		bgW, bgH = r.Dx(), r.Dy()
+	if geo.w <= 0 || geo.h <= 0 {
+		geo = placeScene(g.SceneFit, g.SceneView, r.Dx(), r.Dy(), g.Width, g.Height, g.SceneArea())
 	}
-	area := g.SceneArea()
-	sx, sy, x, y := fitPlacement(g.SceneFit, bgW, bgH, g.Width, g.Height, area)
 	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Scale(sx, sy)
-	op.GeoM.Translate(x, y)
-	sub := img.SubImage(r).(*ebiten.Image)
-	if g.SceneFit == FitCover {
-		clip := dst.SubImage(image.Rect(int(area.X), int(area.Y), int(area.X+area.W), int(area.Y+area.H))).(*ebiten.Image)
-		clip.DrawImage(sub, op)
-		return
-	}
-	dst.DrawImage(sub, op)
+	op.GeoM.Scale(geo.sx, geo.sy)
+	op.GeoM.Translate(geo.x-cam, geo.y)
+	drawClipped(dst, g, img.SubImage(r).(*ebiten.Image), op)
 }

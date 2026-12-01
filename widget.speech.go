@@ -32,7 +32,8 @@ func (s *SpeechBubble) Tick(ctx *UICtx) {}
 
 // Draw paints the current line, wrapped to MaxWidth (200 when zero) on a
 // backdrop with Padding (3 when zero), centred OffsetY pixels above the
-// speaker's head and kept on screen, in the speaker's speech colour. A
+// speaker's head — where it is drawn, in a scrolled scene — and kept on
+// screen, in the speaker's speech colour. A
 // speaker not drawn in the current scene — not in its cast, or hidden with
 // [Hide] — gets the bubble at the screen's centre with its
 // bottom at FallbackY (14 when zero). It draws nothing when no line is
@@ -67,7 +68,7 @@ func (s *SpeechBubble) Draw(dst *ebiten.Image, ctx *UICtx) {
 		cy = 14
 	}
 	if c, ok := g.shownChar(sp.Speaker); ok {
-		cx = int(c.pos.X)
+		cx = int(c.pos.X - g.cameraX)
 		cy = int(c.pos.Y-c.def.H) - s.OffsetY
 	}
 	x := cx - w/2

@@ -110,6 +110,16 @@ type Game struct {
 	// in proportion to cover SceneArea and cuts off the rest.
 	SceneFit SceneFit
 
+	// SceneView is the width, in the background picture's own pixels, that
+	// the screen shows of a scene; 0 turns scrolling off. With it set, the
+	// picture scale is reckoned as if every background were SceneView
+	// pixels wide, so a wider background — at most three times SceneView,
+	// which Validate checks — is drawn wider than the screen and a camera
+	// follows Player across it. Positions in a scene stay in screen units,
+	// measured as if the camera sat at 0; see the package documentation,
+	// Scrolling scenes, and [Game.CameraX].
+	SceneView int
+
 	State     *State
 	Inventory *Inventory
 	Audio     *AudioPlayer
@@ -146,6 +156,10 @@ type Game struct {
 	// sceneElapsed is the seconds since the current scene was entered,
 	// the clock scene layers and props animate on.
 	sceneElapsed float64
+	// cameraX is how far the current scene is scrolled, and cameraTarget
+	// where the camera is easing to; see tickCamera.
+	cameraX      float64
+	cameraTarget float64
 	dialog       *runtimeDialog
 
 	// in-game message log for ChatLog widgets; ring buffer behavior.
@@ -320,8 +334,9 @@ func (g *Game) SceneHotspots(name string) []Hotspot {
 	}
 	hs := make([]Hotspot, 0, len(s.Hotspots)+len(s.Exits))
 	hs = append(hs, s.Hotspots...)
+	world := g.sceneWorldRect(s)
 	for _, e := range s.Exits {
-		hs = append(hs, e.hotspot(g))
+		hs = append(hs, e.hotspot(g, world))
 	}
 	if g.exitHotspots == nil {
 		g.exitHotspots = make(map[string][]Hotspot)
@@ -404,7 +419,9 @@ func (g *Game) FlashLine(text Text) {
 }
 
 // HotspotAt returns the topmost hotspot in the current scene whose Area
-// contains p, or nil if none. Exposed so widgets (e.g., a verb coin
+// contains p, or nil if none. p is a point on screen, such as the mouse: it
+// is turned into world coordinates ([Game.ScreenToWorld]) before the test,
+// so a scrolled scene answers for what is drawn under p. Exposed so widgets (e.g., a verb coin
 // that only opens over hotspots) can do their own hit-tests in their
 // Tick — the engine's own resolution runs only after every widget had a
 // chance, so widgets can't rely on it.
@@ -412,6 +429,7 @@ func (g *Game) HotspotAt(p Point) *Hotspot {
 	if g.currentScene == "" {
 		return nil
 	}
+	p = g.ScreenToWorld(p)
 	hs := g.SceneHotspots(g.currentScene)
 	for i := range hs {
 		h := &hs[i]
@@ -632,6 +650,7 @@ func (g *Game) startWorld() {
 	g.State.NoteVisit(g.currentScene)
 	g.placeActors(g.currentScene)
 	g.sceneElapsed = 0
+	g.CenterCamera()
 	g.resetTriggers()
 	g.started = true
 

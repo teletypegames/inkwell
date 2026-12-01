@@ -24,6 +24,8 @@ type Exit struct {
 	Label Text
 
 	// Side places the hotspot on an edge of the scene area when Area is nil.
+	// In a scrolling scene (see [Game.SceneView]) the edges are those of
+	// the whole picture, not of the part on screen.
 	Side ExitSide
 
 	Area Shape
@@ -45,7 +47,9 @@ func ExitName(to *Scene) string {
 	return "exit:" + to.Name
 }
 
-func (e Exit) hotspot(g *Game) Hotspot {
+// hotspot is the Hotspot the exit becomes in a scene whose world
+// rectangle is world; a Side exit sits on that rectangle's edge.
+func (e Exit) hotspot(g *Game, world Rectangle) Hotspot {
 	var travel Action = GoTo(e.To)
 	if e.To == nil {
 		travel = Back()
@@ -59,7 +63,7 @@ func (e Exit) hotspot(g *Game) Hotspot {
 	}
 	area := e.Area
 	if area == nil {
-		area = e.Side.area(g.SceneArea())
+		area = e.Side.area(world)
 	}
 	look, take := e.OnLook, e.OnTake
 	if look == nil && g.ExitLook != nil {

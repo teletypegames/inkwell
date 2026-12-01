@@ -29,7 +29,9 @@ func sortedChars(g *Game, s *Scene) []*runtimeChar {
 	return out
 }
 
-func drawCharacter(dst *ebiten.Image, g *Game, c *runtimeChar) {
+// drawCharacter paints c with its feet at its position, CameraX cam to the
+// left: its pose's picture, or a placeholder shape when it has none.
+func drawCharacter(dst *ebiten.Image, g *Game, c *runtimeChar, cam float64) {
 	w := c.def.W
 	h := c.def.H
 	if w == 0 {
@@ -38,7 +40,7 @@ func drawCharacter(dst *ebiten.Image, g *Game, c *runtimeChar) {
 	if h == 0 {
 		h = 56
 	}
-	x := c.pos.X - w/2
+	x := c.pos.X - cam - w/2
 	y := c.pos.Y - h
 	if drawPicture(dst, g, c.sprite(), c.poseElapsed, c.facing, x, y, w, h) {
 		return

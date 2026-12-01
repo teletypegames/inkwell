@@ -68,6 +68,7 @@ func (e *engine) Update() error {
 		}
 		if world {
 			g.tickCharacters(dt)
+			g.tickCamera(dt)
 		}
 		return nil
 	}
@@ -103,6 +104,7 @@ func (e *engine) Update() error {
 	if world {
 		e.handleSceneInput(uictx)
 		g.tickCharacters(dt)
+		g.tickCamera(dt)
 	}
 	return nil
 }
@@ -124,6 +126,8 @@ func (g *Game) tickAwakeWidgets(dt float64) {
 // blocks the point (see [ClickBlocker]) is swallowed: the HUD over the
 // scene is not the scene. With Game.WalkOnClick, a click that lands on no
 // hotspot is a walk: Game.Player goes there, routed through the walkboxes.
+// The pointer is on screen; the hotspot test and the walk take it into the
+// scene's world coordinates.
 func (e *engine) handleSceneInput(uictx *UICtx) {
 	g := e.g
 	mp := g.Input.Point()
@@ -159,7 +163,7 @@ func (e *engine) handleSceneInput(uictx *UICtx) {
 		// script owns the frame — the next click could not redirect it
 		// until it arrived.
 		if g.WalkOnClick && g.Player != nil && g.SceneArea().Contains(mp) {
-			g.walkCharacter(g.Player.Name, mp)
+			g.walkCharacter(g.Player.Name, g.ScreenToWorld(mp))
 		}
 		return
 	}

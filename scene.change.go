@@ -35,6 +35,7 @@ func (g *Game) changeScene(name string, change *sceneChange) bool {
 		g.State.NoteVisit(name)
 		g.placeActors(name)
 		g.sceneElapsed = 0
+		g.CenterCamera()
 		g.resetTriggers()
 		s := g.SceneManager.MustGet(name)
 		if s.Music != nil {

@@ -128,7 +128,9 @@ func (h *HotspotDebug) targets(g *Game) (scene, widgets []DebugTarget) {
 			if strings.HasPrefix(hs.Name, "exit:") {
 				kind = DebugExit
 			}
-			out = append(out, DebugTarget{Kind: kind, Name: hs.Name, Area: hs.Area.Bounds()})
+			b := hs.Area.Bounds()
+			b.X -= g.cameraX
+			out = append(out, DebugTarget{Kind: kind, Name: hs.Name, Area: b})
 		}
 		for _, a := range g.sceneActors(g.SceneManager.MustGet(g.currentScene)) {
 			c, ok := g.runtimeChar(a.Character.Name)
@@ -145,7 +147,7 @@ func (h *HotspotDebug) targets(g *Game) (scene, widgets []DebugTarget) {
 			out = append(out, DebugTarget{
 				Kind: DebugCharacter,
 				Name: c.def.Name,
-				Area: Rect(c.pos.X-w/2, c.pos.Y-ht, w, ht),
+				Area: Rect(c.pos.X-g.cameraX-w/2, c.pos.Y-ht, w, ht),
 			})
 		}
 	}

@@ -239,6 +239,9 @@
 //     its proportions and covers SceneArea, cutting off what falls
 //     outside — a picture painted smaller than the area, such as 320×150
 //     pixel art in a 640×242 area, grows with the window.
+//   - SceneView, when set, is how many of a background's own pixels wide
+//     the screen shows; a wider background scrolls under a camera that
+//     follows Player. See Scrolling scenes below.
 //   - MaxLogLines bounds the chat log; 0 keeps every line.
 //   - App names the game to the machine (its settings directory, its
 //     localStorage prefix) and Store overrides where settings and saves go.
@@ -575,7 +578,8 @@
 // is nil. When Needs names a flag, the journey is wrapped in
 // If(Flag(Needs), travel, Blocked) — the exit is visible either way, since a
 // locked door still says it is a door. With no Area an exit is a strip along
-// one edge of [Game.SceneArea], chosen by its [ExitSide]. Look and take come
+// one edge of [Game.SceneArea] (of the whole picture in a scrolling scene),
+// chosen by its [ExitSide]. Look and take come
 // from Game.ExitLook and Game.ExitTake unless the exit says otherwise, so
 // that phrasing lives in one place. The generated hotspot is named
 // [ExitName] of the target ("exit:noodle_house", or "exit:back"), so the
@@ -601,6 +605,49 @@
 // its Do; Once makes it fire at most once per arming. Triggers are not
 // sampled while a script runs, but the edge is kept across the busy window,
 // and loading a save re-arms them as entering the scene would.
+//
+// # Scrolling scenes
+//
+// A scene's background may be wider than the screen — a street, a long
+// corridor — when [Game.SceneView] is set. SceneView is the width, in the
+// background picture's own pixels, that the screen shows: a game whose
+// backgrounds are 320×150 pixel art drawn with FitCover into a 640×242
+// SceneArea sets 320. The picture scale is then reckoned as if every
+// background were SceneView pixels wide, by the usual FitCover or
+// FitStretch rule, so a 960×150 background is drawn at 2× as well, 1920
+// screen units wide, and the screen shows a 640-unit window of it. A
+// background may be at most three times SceneView wide; [Game.Validate]
+// reports a wider one as [ErrBadPicture], reading the width from the image
+// header. A SceneView of 0 turns all of this off, and a scene whose
+// background is not wider than SceneView never scrolls, so it is drawn and
+// played exactly as without it.
+//
+// Positions in a scene stay in screen units. Everything placed in it — an
+// actor's At and a character's Start, walks and walkboxes, hotspot areas,
+// exit areas, a Prop's At — is in world coordinates: where
+// the thing would be on screen with the camera at 0, the picture's left
+// edge at the left edge of SceneArea. The world of a scene is SceneArea
+// widened to the background's drawn width; an Exit with no Area sits on
+// the edge of that, so a left exit is at the far left of the picture. The
+// scene's picture, its animated layers, its props and its cast are drawn
+// [Game.CameraX] to the left of their world position, still clipped to
+// SceneArea under FitCover; the speech bubble follows its speaker on
+// screen, and the hotspot debug overlay marks what is drawn. The pointer
+// goes the other way: [Game.HotspotAt] and a WalkOnClick walk add CameraX
+// to it, and [Game.ScreenToWorld] and [Game.WorldToScreen] convert for a
+// game's own widgets. The HUD — every widget — stays where it is.
+//
+// The camera starts each visit centred on the picture. Every frame, a
+// Player outside the middle third of the view (SceneArea under FitCover,
+// the window under FitStretch) moves the camera's target just far enough
+// to bring that character back to the edge of the band, and the camera
+// eases towards the target: each frame it covers 1 - e^(-6·dt) of the
+// distance left, about 95% of it in half a second at any frame rate. Target
+// and camera stay between 0 and the background's drawn width less the
+// view's. With no Player in the scene the camera stays where it is. The
+// camera is not saved: a loaded game puts it where following the player
+// would, at once ([Game.SnapCamera]), and [Game.CenterCamera] centres it
+// at once, for a game that moves the player in a cut.
 //
 // # Items and the inventory
 //

@@ -22,7 +22,8 @@ var (
 	// ErrBadPicture is a picture that cannot be drawn as written: an
 	// animated background layer, a Prop with no Picture, an Animation whose
 	// Tag its Data lacks, whose Data cannot be parsed, or whose strip width
-	// its Frames does not divide.
+	// its Frames does not divide; and, with Game.SceneView set, a negative
+	// SceneView or a background wider than three times SceneView.
 	ErrBadPicture = errors.New("inkwell: bad picture")
 	// ErrNotStored is what a Store's Read returns for a key nothing has
 	// written yet.

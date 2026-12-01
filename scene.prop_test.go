@@ -70,15 +70,18 @@ func TestPropsSortWithTheCastByY(t *testing.T) {
 
 func TestPictureScaleFollowsTheBackground(t *testing.T) {
 	area := Rectangle{X: 0, Y: 20, W: 640, H: 242}
-	sx, sy, x, y := fitPlacement(FitCover, 320, 150, 640, 360, area)
+	geo := placeScene(FitCover, 0, 320, 150, 640, 360, area)
+	sx, sy, x, y := geo.sx, geo.sy, geo.x, geo.y
 	if sx != 2 || sy != 2 || x != 0 || y != 20-29 {
 		t.Fatalf("cover: scale %v,%v at (%v, %v), want 2,2 at (0, -9)", sx, sy, x, y)
 	}
-	sx, sy, x, y = fitPlacement(FitStretch, 320, 150, 640, 360, area)
+	geo = placeScene(FitStretch, 0, 320, 150, 640, 360, area)
+	sx, sy, x, y = geo.sx, geo.sy, geo.x, geo.y
 	if sx != 2 || sy != 2.4 || x != 0 || y != 0 {
 		t.Fatalf("stretch: scale %v,%v at (%v, %v), want 2,2.4 at (0, 0)", sx, sy, x, y)
 	}
-	if sx, sy, _, _ := fitPlacement(FitCover, 0, 0, 640, 360, area); sx != 1 || sy != 1 {
+	if geo := placeScene(FitCover, 0, 0, 0, 640, 360, area); geo.sx != 1 || geo.sy != 1 {
+		sx, sy := geo.sx, geo.sy
 		t.Fatalf("no background: scale %v,%v, want 1", sx, sy)
 	}
 

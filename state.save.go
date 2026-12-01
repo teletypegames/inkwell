@@ -270,6 +270,7 @@ func (g *Game) applySave(sf *saveFile) error {
 		}
 	}
 
+	g.SnapCamera()
 	g.resetTriggers()
 	return nil
 }

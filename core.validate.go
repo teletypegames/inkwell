@@ -56,11 +56,18 @@ func (g *Game) Validate() error {
 }
 
 // validatePictures checks every picture the game draws: no animated
-// background layer, no Prop without a Picture, and every Animation checked
+// background layer, with SceneView set no background wider than three
+// times SceneView, no Prop without a Picture, and every Animation checked
 // against its files (see checkPicture).
 func (g *Game) validatePictures() error {
+	if g.SceneView < 0 {
+		return fmt.Errorf("%w: SceneView %d is negative", ErrBadPicture, g.SceneView)
+	}
 	for _, s := range g.SceneManager.All() {
 		layers := sortedLayers(s)
+		if err := g.checkSceneWidth(layers); err != nil {
+			return fmt.Errorf("%w: scene %q: %w", ErrBadPicture, s.Name, err)
+		}
 		for i, l := range layers {
 			if i == 0 && l.Picture != nil {
 				return fmt.Errorf("%w: scene %q: the background layer (Z %d) is a Picture; it must be a still Asset", ErrBadPicture, s.Name, l.Z)
@@ -117,6 +124,24 @@ func (g *Game) checkPicture(p Picture) error {
 		width = imageWidth(anim.Sheet.Path)
 	}
 	return anim.Check(width)
+}
+
+// maxSceneViews is how many times SceneView a scrolling background may be
+// wide.
+const maxSceneViews = 3
+
+// checkSceneWidth checks, with SceneView set, that the background — the
+// lowest layer's Asset — is at most maxSceneViews times SceneView wide,
+// reading the width from the image header. A file that cannot be read is
+// not an error here; it is drawn as a placeholder.
+func (g *Game) checkSceneWidth(layers []SceneLayer) error {
+	if g.SceneView <= 0 || len(layers) == 0 || layers[0].Asset == nil {
+		return nil
+	}
+	if w := imageWidth(layers[0].Asset.Path); w > maxSceneViews*g.SceneView {
+		return fmt.Errorf("background %q is %d px wide, more than %d×SceneView (%d px)", layers[0].Asset.Name, w, maxSceneViews, maxSceneViews*g.SceneView)
+	}
+	return nil
 }
 
 func entityName(named Named) string {
