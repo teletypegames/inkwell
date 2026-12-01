@@ -114,3 +114,21 @@ func If(cond Condition, then Action, els ...Action) Action {
 func Noting(name string, value any, inner Action) Action {
 	return ibaction.Noting(name, value, inner)
 }
+
+// CameraScroll starts the camera of a scrolling scene moving at speed screen
+// units per second, negative to the left, until the picture's edge or the
+// next camera action; see [act.CameraScroll] and [Game.ScrollCamera].
+func CameraScroll(speed float64) Action { return act.CameraScroll(speed) }
+
+// CameraHold stops the camera where it is and stops it following the
+// player; see [act.CameraHold] and [Game.HoldCamera].
+func CameraHold() Action { return act.CameraHold() }
+
+// CameraPanTo moves the camera until world point x is in the middle of the
+// view and holds the script until it arrives; see [act.CameraPanTo] and
+// [Game.PanCamera].
+func CameraPanTo(x, speed float64) Action { return act.CameraPanTo(x, speed) }
+
+// CameraFollow makes the camera follow the player again; see
+// [act.CameraFollow] and [Game.FollowCamera].
+func CameraFollow() Action { return act.CameraFollow() }

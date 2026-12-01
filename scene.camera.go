@@ -176,9 +176,10 @@ func (g *Game) CameraX() float64 { return g.cameraX }
 
 // CenterCamera puts the camera on the middle of the current scene at once,
 // with no easing, which is where a scene is first seen. The player is
-// followed again from the next frame. It does nothing to a scene that does
+// followed again from the next frame, ending any hold, scroll or pan. It does nothing to a scene that does
 // not scroll but keep the camera at 0.
 func (g *Game) CenterCamera() {
+	g.cameraMode = cameraFollowing
 	geo, ok := g.currentGeometry()
 	if !ok {
 		g.cameraX, g.cameraTarget = 0, 0
@@ -224,6 +225,10 @@ func (g *Game) tickCamera(dt float64) {
 	geo, ok := g.currentGeometry()
 	if !ok || geo.maxCamera <= 0 {
 		g.cameraX, g.cameraTarget = 0, 0
+		return
+	}
+	if g.cameraMode != cameraFollowing {
+		g.tickControlledCamera(geo, dt)
 		return
 	}
 	g.cameraTarget = g.followTarget(geo)

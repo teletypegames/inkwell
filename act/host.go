@@ -44,6 +44,15 @@ type SceneHost interface {
 	PreviousScene() string
 }
 
+// CameraHost is the slice of *Game the camera actions need.
+type CameraHost interface {
+	ScrollCamera(speed float64)
+	HoldCamera()
+	PanCamera(x, speed float64)
+	FollowCamera()
+	CameraMoving() bool
+}
+
 // MovementHost is the slice of *Game a Walk action needs.
 type MovementHost interface {
 	WalkCharacter(name string, to inkbase.Point)

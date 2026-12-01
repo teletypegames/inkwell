@@ -649,6 +649,25 @@
 // would, at once ([Game.SnapCamera]), and [Game.CenterCamera] centres it
 // at once, for a game that moves the player in a cut.
 //
+// A game can take the camera over. [CameraScroll] (or [Game.ScrollCamera])
+// starts it moving at a speed in screen units per second, negative to the
+// left, until the picture's edge or the next camera call; [CameraHold]
+// ([Game.HoldCamera]) stops it where it is; [CameraPanTo]
+// ([Game.PanCamera]) brings a world point to the middle of the view at a
+// speed (0 is [DefaultCameraSpeed]) and holds the script until it arrives,
+// then holds the camera there; [CameraFollow] ([Game.FollowCamera]) hands
+// it back to the player. While it is taken over the player is not
+// followed; [Game.CameraMoving] tells whether a scroll or pan is still
+// moving it. Entering a scene, and CenterCamera, give it back to the
+// player, so a hold never outlives its scene. A cutscene that shows the far
+// end of a street:
+//
+//	Do: inkwell.Seq(
+//		inkwell.CameraPanTo(1700, 300),
+//		inkwell.Say(character.Paul, inkwell.Text{{Lang: "en", Text: "The bus stop. Finally."}}),
+//		inkwell.CameraFollow(),
+//	),
+//
 // # Items and the inventory
 //
 // An [Item] is a thing the player can carry, registered in the ItemManager.

@@ -160,7 +160,13 @@ type Game struct {
 	// where the camera is easing to; see tickCamera.
 	cameraX      float64
 	cameraTarget float64
-	dialog       *runtimeDialog
+	// cameraMode is what moves the camera: following the player, or a
+	// hold, scroll or pan a game started; cameraSpeed and cameraPanX are
+	// the scroll's or the pan's speed and the pan's world point.
+	cameraMode  cameraMode
+	cameraSpeed float64
+	cameraPanX  float64
+	dialog      *runtimeDialog
 
 	// in-game message log for ChatLog widgets; ring buffer behavior.
 	messages    []LogMessage
