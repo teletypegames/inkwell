@@ -97,3 +97,29 @@ func (s *Sprite) FrameRect(img *ebiten.Image, frame int) image.Rectangle {
 	r := s.Frames[frame]
 	return image.Rect(int(r.X), int(r.Y), int(r.X+r.W), int(r.Y+r.H)).Intersect(img.Bounds())
 }
+
+// SheetAsset is the sheet the sprite's frames are cut from; nil for a nil
+// Sprite.
+func (s *Sprite) SheetAsset() *inkbase.Asset {
+	if s == nil {
+		return nil
+	}
+	return s.Sheet
+}
+
+// ArtFacing is the way the sprite's artwork looks, its Faces.
+func (s *Sprite) ArtFacing() Facing {
+	if s == nil {
+		return FacingRight
+	}
+	return s.Faces
+}
+
+// Duration is one pass through the frames in seconds: FrameTime times the
+// frame count, and 0 for a still or a sprite with no FrameTime.
+func (s *Sprite) Duration() float64 {
+	if s.FrameCount() <= 1 || s.FrameTime <= 0 {
+		return 0
+	}
+	return s.FrameTime * float64(s.FrameCount())
+}

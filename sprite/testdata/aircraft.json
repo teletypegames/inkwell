@@ -1,0 +1,38 @@
+{
+  "frames": {
+    "aircraft 0.aseprite": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 85
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 85
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 85
+      },
+      "duration": 100
+    }
+  },
+  "meta": {
+    "app": "WarpEngine Paint",
+    "version": "1",
+    "image": "aircraft.png",
+    "format": "I8",
+    "size": {
+      "w": 150,
+      "h": 85
+    },
+    "scale": "1",
+    "frameTags": [],
+    "layers": []
+  }
+}
