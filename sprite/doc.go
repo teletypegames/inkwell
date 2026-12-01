@@ -14,13 +14,13 @@
 // means the whole sheet is the one frame, so a still item and a walking
 // character are the same type.
 //
-// An [Animation] is a strip: phases drawn side by side at equal width in
+// An [SpriteAnimation] is a strip: phases drawn side by side at equal width in
 // one row, as LibreSprite's sheet export and WarpEngine Paint's export lay
 // them out. Frames says how many phases there are, FPS how fast they play,
 // and Mode how: [PlayLoop], [PlayOnce] (holding the last) or
 // [PlayPingPong]:
 //
-//	walk := &sprite.Animation{Sheet: walkSheet, Frames: 8, FPS: 12}
+//	walk := &sprite.SpriteAnimation{Sheet: walkSheet, Frames: 8, FPS: 12}
 //
 // # Aseprite data
 //
@@ -28,13 +28,13 @@
 // every frame's rectangle and duration and the frameTags. [ParseAseprite]
 // reads it into a [SheetData] — frames as an object (in the file's order)
 // or an array, durations in seconds, [Tag] ranges with their direction. An
-// Animation with Data takes its frames and timing from that file once the
-// engine has read it and called [Animation.Bind]; its Tag plays one range,
+// SpriteAnimation with Data takes its frames and timing from that file once the
+// engine has read it and called [SpriteAnimation.Bind]; its Tag plays one range,
 // forward, reverse or ping-pong, so one sheet holds several poses:
 //
-//	idle := &sprite.Animation{Sheet: officer, Data: officerJSON, Tag: "idle"}
+//	idle := &sprite.SpriteAnimation{Sheet: officer, Data: officerJSON, Tag: "idle"}
 //
-// [Animation.Check] reports what cannot play as written: [ErrMissingTag]
+// [SpriteAnimation.Check] reports what cannot play as written: [ErrMissingTag]
 // for a Tag the Data lacks, [ErrStripWidth] for a strip whose width Frames
 // does not divide.
 //

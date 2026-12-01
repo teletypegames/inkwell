@@ -12,7 +12,7 @@ type Item struct {
 	// Name is the key the item is registered under and the inventory holds.
 	Name string
 	// Sprite is the item's picture in the inventory and on the cursor: a
-	// [sprite.Sprite] or a [sprite.Animation], animated on the game clock.
+	// [sprite.Sprite] or a [sprite.SpriteAnimation], animated on the game clock.
 	Sprite sprite.Picture
 	// Description is the item's one-line text: what the inventory and the
 	// action log call it, and what the player says on looking at it. An

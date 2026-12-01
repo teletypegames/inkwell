@@ -15,14 +15,14 @@ type Sprite = iwsprite.Sprite
 type Facing = iwsprite.Facing
 
 // Picture is what an image slot shows, a still or a sequence of frames:
-// a [Sprite] or an [Animation]; see [iwsprite.Picture].
+// a [Sprite] or a [SpriteAnimation]; see [iwsprite.Picture].
 type Picture = iwsprite.Picture
 
-// Animation is a strip of equal-width phases, timed in code or by the
-// Aseprite JSON beside it; see [iwsprite.Animation].
-type Animation = iwsprite.Animation
+// SpriteAnimation is a strip of equal-width phases, timed in code or by the
+// Aseprite JSON beside it; see [iwsprite.SpriteAnimation].
+type SpriteAnimation = iwsprite.SpriteAnimation
 
-// Playback is how an Animation plays its frames over time; see
+// Playback is how a SpriteAnimation plays its frames over time; see
 // [iwsprite.Playback].
 type Playback = iwsprite.Playback
 
@@ -31,7 +31,7 @@ type Playback = iwsprite.Playback
 type Pose = iwsprite.Pose
 
 // The facings and the poses a character is drawn in, and the ways an
-// Animation plays.
+// SpriteAnimation plays.
 const (
 	FacingRight = iwsprite.FacingRight // looking right
 	FacingLeft  = iwsprite.FacingLeft  // looking left
@@ -78,7 +78,7 @@ func drawPicture(dst *ebiten.Image, g *Game, p Picture, elapsed float64, facing 
 	return true
 }
 
-// pictureSheet is p's sheet, loaded, with an Animation's Data bound and the
+// pictureSheet is p's sheet, loaded, with a SpriteAnimation's Data bound and the
 // animation checked against the sheet once (a fault is logged, not fatal).
 // It reports false for a nil picture, a nil sheet or a placeholder sheet.
 func (g *Game) pictureSheet(p Picture) (*ebiten.Image, bool) {
@@ -93,7 +93,7 @@ func (g *Game) pictureSheet(p Picture) (*ebiten.Image, bool) {
 	if g.loaded.isPlaceholder(a) {
 		return nil, false
 	}
-	if anim, ok := p.(*Animation); ok {
+	if anim, ok := p.(*SpriteAnimation); ok {
 		g.loaded.bindAnimation(anim)
 		if !g.loaded.checked[anim] {
 			g.loaded.checked[anim] = true

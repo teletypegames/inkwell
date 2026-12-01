@@ -29,7 +29,7 @@ type Character struct {
 	// character out of such a screen.
 	Lore Text
 	// Poses are the pictures the character is drawn with, one per Pose the
-	// artwork covers: a [Sprite] or an [Animation]. Nil, or a Pose with no
+	// artwork covers: a [Sprite] or a [SpriteAnimation]. Nil, or a Pose with no
 	// entry, falls back to Idle; no Idle draws the placeholder figure sized
 	// W by H.
 	Poses map[Pose]Picture

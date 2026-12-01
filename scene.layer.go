@@ -15,7 +15,7 @@ type SceneLayer struct {
 	// as [Game.SceneFit] says; with [Game.SceneView] set it is laid over
 	// the background's whole drawn rectangle instead, and scrolls with it.
 	Asset *Asset
-	// Picture is the plane as a [Sprite] or an [Animation], animated on the
+	// Picture is the plane as a [Sprite] or a [SpriteAnimation], animated on the
 	// time since the scene was entered; it wins over Asset. Its frames are
 	// fitted exactly as the background is — at the background image's scale
 	// and corner — so a frame the background's size lies over it pixel for

@@ -9,7 +9,7 @@ import (
 )
 
 // Picture is what an image slot shows: a still or a sequence of frames cut
-// from one sheet. [*Sprite] and [*Animation] are Pictures, and every place
+// from one sheet. [*Sprite] and [*SpriteAnimation] are Pictures, and every place
 // the engine draws a picture other than a scene's background — a character's
 // pose, an item, a scene layer above the background, a placed prop — takes
 // one.
@@ -32,5 +32,5 @@ type Picture interface {
 
 var (
 	_ Picture = (*Sprite)(nil)
-	_ Picture = (*Animation)(nil)
+	_ Picture = (*SpriteAnimation)(nil)
 )

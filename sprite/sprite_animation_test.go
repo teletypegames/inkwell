@@ -12,15 +12,15 @@ import (
 
 func TestStripRects(t *testing.T) {
 	b := image.Rect(0, 0, 96, 40)
-	still := &Animation{}
+	still := &SpriteAnimation{}
 	if got := still.rectIn(b, 0); got != b {
 		t.Errorf("Frames 0: %v, want whole sheet", got)
 	}
-	one := &Animation{Frames: 1}
+	one := &SpriteAnimation{Frames: 1}
 	if got := one.rectIn(b, 0); got != b {
 		t.Errorf("Frames 1: %v, want whole sheet", got)
 	}
-	four := &Animation{Frames: 4}
+	four := &SpriteAnimation{Frames: 4}
 	want := []image.Rectangle{
 		image.Rect(0, 0, 24, 40), image.Rect(24, 0, 48, 40),
 		image.Rect(48, 0, 72, 40), image.Rect(72, 0, 96, 40),
@@ -36,19 +36,19 @@ func TestStripRects(t *testing.T) {
 }
 
 func TestCheckStripWidthAndTag(t *testing.T) {
-	if err := (&Animation{Frames: 4}).Check(96); err != nil {
+	if err := (&SpriteAnimation{Frames: 4}).Check(96); err != nil {
 		t.Errorf("96/4: %v", err)
 	}
-	if err := (&Animation{Frames: 5}).Check(96); !errors.Is(err, ErrStripWidth) {
+	if err := (&SpriteAnimation{Frames: 5}).Check(96); !errors.Is(err, ErrStripWidth) {
 		t.Errorf("96/5: %v, want ErrStripWidth", err)
 	}
-	if err := (&Animation{Frames: 5}).Check(0); err != nil {
+	if err := (&SpriteAnimation{Frames: 5}).Check(0); err != nil {
 		t.Errorf("unknown width: %v", err)
 	}
-	if err := (&Animation{Tag: "walk"}).Check(96); !errors.Is(err, ErrMissingTag) {
+	if err := (&SpriteAnimation{Tag: "walk"}).Check(96); !errors.Is(err, ErrMissingTag) {
 		t.Errorf("tag without data: %v, want ErrMissingTag", err)
 	}
-	a := &Animation{Data: &inkbase.Asset{Name: "d"}, Tag: "walk"}
+	a := &SpriteAnimation{Data: &inkbase.Asset{Name: "d"}, Tag: "walk"}
 	if err := a.Check(96); err != nil {
 		t.Errorf("unbound data: %v", err)
 	}
@@ -62,7 +62,7 @@ func TestCheckStripWidthAndTag(t *testing.T) {
 	}
 }
 
-func frames(a *Animation, times ...float64) []int {
+func frames(a *SpriteAnimation, times ...float64) []int {
 	out := make([]int, len(times))
 	for i, t := range times {
 		out[i] = a.FrameAt(t)
@@ -81,18 +81,18 @@ func TestFrameAtWithFPS(t *testing.T) {
 		{PlayPingPong, []int{0, 0, 1, 2, 1, 0, 1, 2, 0}},
 	}
 	for _, c := range cases {
-		a := &Animation{Frames: 3, FPS: 2, Mode: c.mode}
+		a := &SpriteAnimation{Frames: 3, FPS: 2, Mode: c.mode}
 		if got := frames(a, ts...); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("mode %d: %v, want %v", c.mode, got, c.want)
 		}
 	}
-	if got := (&Animation{Frames: 3}).FrameAt(5); got != 0 {
+	if got := (&SpriteAnimation{Frames: 3}).FrameAt(5); got != 0 {
 		t.Errorf("FPS 0: frame %d, want 0", got)
 	}
-	if d := (&Animation{Frames: 4, FPS: 8}).Duration(); d != 0.5 {
+	if d := (&SpriteAnimation{Frames: 4, FPS: 8}).Duration(); d != 0.5 {
 		t.Errorf("Duration %v, want 0.5", d)
 	}
-	if d := (&Animation{Frames: 1, FPS: 8}).Duration(); d != 0 {
+	if d := (&SpriteAnimation{Frames: 1, FPS: 8}).Duration(); d != 0 {
 		t.Errorf("still Duration %v, want 0", d)
 	}
 }
@@ -106,7 +106,7 @@ func sheet(durations ...float64) *SheetData {
 }
 
 func TestFrameAtWithDurations(t *testing.T) {
-	a := &Animation{Data: &inkbase.Asset{Name: "d"}, Frames: 99, FPS: 99}
+	a := &SpriteAnimation{Data: &inkbase.Asset{Name: "d"}, Frames: 99, FPS: 99}
 	a.Bind(sheet(0.1, 0.3, 0.1))
 	if got := frames(a, 0, 0.05, 0.1, 0.39, 0.4, 0.45, 0.5, 0.55); !reflect.DeepEqual(got, []int{0, 0, 1, 1, 2, 2, 0, 0}) {
 		t.Errorf("loop: %v", got)
@@ -147,7 +147,7 @@ func TestTagRangesAndDirections(t *testing.T) {
 		{"bobr", 3, []int{4, 3, 2, 3, 4, 3}},
 	}
 	for _, c := range cases {
-		a := &Animation{Data: &inkbase.Asset{Name: "d"}, Tag: c.tag}
+		a := &SpriteAnimation{Data: &inkbase.Asset{Name: "d"}, Tag: c.tag}
 		a.Bind(d)
 		if n := a.FrameCount(); n != c.count {
 			t.Errorf("%s: FrameCount %d, want %d", c.tag, n, c.count)
@@ -156,7 +156,7 @@ func TestTagRangesAndDirections(t *testing.T) {
 			t.Errorf("%s: %v, want %v", c.tag, got, c.want)
 		}
 	}
-	a := &Animation{Data: &inkbase.Asset{Name: "d"}, Tag: "walk", Mode: PlayOnce}
+	a := &SpriteAnimation{Data: &inkbase.Asset{Name: "d"}, Tag: "walk", Mode: PlayOnce}
 	a.Bind(d)
 	if got := a.FrameAt(100); got != 5 {
 		t.Errorf("once on a tag: %d, want 5", got)
@@ -239,7 +239,7 @@ func TestParseAsepriteFixture(t *testing.T) {
 	if len(got.Frames) != 1 || got.Frames[0] != (Frame{Rect: inkbase.Rectangle{W: 150, H: 85}, Duration: 0.1}) || len(got.Tags) != 0 {
 		t.Fatalf("got %+v", got)
 	}
-	a := &Animation{Data: &inkbase.Asset{Name: "aircraft"}}
+	a := &SpriteAnimation{Data: &inkbase.Asset{Name: "aircraft"}}
 	a.Bind(&got)
 	if a.FrameCount() != 1 || a.FrameAt(3) != 0 || a.Duration() != 0 {
 		t.Fatalf("one-frame data: count %d frame %d duration %v", a.FrameCount(), a.FrameAt(3), a.Duration())

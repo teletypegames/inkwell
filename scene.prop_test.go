@@ -18,7 +18,7 @@ func TestPropsSortWithTheCastByY(t *testing.T) {
 	guard := &Character{Name: "guard"}
 	g.CharacterManager.Register(paul)
 	g.CharacterManager.Register(guard)
-	pic := &Animation{Sheet: &Asset{Name: "p"}}
+	pic := &SpriteAnimation{Sheet: &Asset{Name: "p"}}
 	s := &Scene{
 		Name:   "street",
 		Actors: []SceneActor{{Character: paul, At: Point{X: 10, Y: 150}}, {Character: guard, At: Point{X: 50, Y: 100}}},
@@ -142,35 +142,35 @@ func TestValidatePictures(t *testing.T) {
 		want error
 	}{
 		{"strip that divides", func(g *Game, s *Scene) {
-			s.Props = []Prop{{Name: "p", Picture: &Animation{Sheet: &Asset{Name: "s", Path: strip}, Frames: 4, FPS: 4}}}
+			s.Props = []Prop{{Name: "p", Picture: &SpriteAnimation{Sheet: &Asset{Name: "s", Path: strip}, Frames: 4, FPS: 4}}}
 		}, nil},
 		{"strip that does not divide", func(g *Game, s *Scene) {
-			s.Props = []Prop{{Name: "p", Picture: &Animation{Sheet: &Asset{Name: "s", Path: strip}, Frames: 5, FPS: 4}}}
+			s.Props = []Prop{{Name: "p", Picture: &SpriteAnimation{Sheet: &Asset{Name: "s", Path: strip}, Frames: 5, FPS: 4}}}
 		}, iwsprite.ErrStripWidth},
 		{"missing sheet is not checked", func(g *Game, s *Scene) {
-			s.Props = []Prop{{Name: "p", Picture: &Animation{Sheet: &Asset{Name: "s", Path: filepath.Join(dir, "none.png")}, Frames: 5}}}
+			s.Props = []Prop{{Name: "p", Picture: &SpriteAnimation{Sheet: &Asset{Name: "s", Path: filepath.Join(dir, "none.png")}, Frames: 5}}}
 		}, nil},
 		{"prop with no picture", func(g *Game, s *Scene) {
 			s.Props = []Prop{{Name: "p"}}
 		}, ErrBadPicture},
 		{"animated background", func(g *Game, s *Scene) {
-			s.Layers = []SceneLayer{{Picture: &Animation{Sheet: &Asset{Name: "s", Path: strip}, Frames: 4}, Z: -1}}
+			s.Layers = []SceneLayer{{Picture: &SpriteAnimation{Sheet: &Asset{Name: "s", Path: strip}, Frames: 4}, Z: -1}}
 		}, ErrBadPicture},
 		{"animated foreground", func(g *Game, s *Scene) {
-			s.Layers = append(s.Layers, SceneLayer{Picture: &Animation{Sheet: &Asset{Name: "s", Path: strip}, Frames: 4}, Z: 1})
+			s.Layers = append(s.Layers, SceneLayer{Picture: &SpriteAnimation{Sheet: &Asset{Name: "s", Path: strip}, Frames: 4}, Z: 1})
 		}, nil},
 		{"tag in data", func(g *Game, s *Scene) {
 			g.CharacterManager.Register(&Character{Name: "c", Poses: map[Pose]Picture{
-				PoseIdle: &Animation{Sheet: &Asset{Name: "s", Path: strip}, Data: &Asset{Name: "d", Path: data}, Tag: "idle"},
+				PoseIdle: &SpriteAnimation{Sheet: &Asset{Name: "s", Path: strip}, Data: &Asset{Name: "d", Path: data}, Tag: "idle"},
 			}})
 		}, nil},
 		{"tag missing from data", func(g *Game, s *Scene) {
 			g.CharacterManager.Register(&Character{Name: "c", Poses: map[Pose]Picture{
-				PoseWalk: &Animation{Sheet: &Asset{Name: "s", Path: strip}, Data: &Asset{Name: "d", Path: data}, Tag: "walk"},
+				PoseWalk: &SpriteAnimation{Sheet: &Asset{Name: "s", Path: strip}, Data: &Asset{Name: "d", Path: data}, Tag: "walk"},
 			}})
 		}, iwsprite.ErrMissingTag},
 		{"data that does not parse", func(g *Game, s *Scene) {
-			g.ItemManager.Register(&Item{Name: "tape", Sprite: &Animation{Sheet: &Asset{Name: "s", Path: strip}, Data: &Asset{Name: "d", Path: bad}}})
+			g.ItemManager.Register(&Item{Name: "tape", Sprite: &SpriteAnimation{Sheet: &Asset{Name: "s", Path: strip}, Data: &Asset{Name: "d", Path: bad}}})
 		}, ErrBadPicture},
 		{"a sprite item", func(g *Game, s *Scene) {
 			g.ItemManager.Register(&Item{Name: "tape", Sprite: &Sprite{Sheet: &Asset{Name: "s", Path: strip}}})

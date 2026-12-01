@@ -25,7 +25,7 @@ type loadedAssets struct {
 	images             map[*Asset]*ebiten.Image
 	placeholders       map[*Asset]bool
 	sheets             map[*Asset]sheetLoad
-	checked            map[*Animation]bool
+	checked            map[*SpriteAnimation]bool
 	missing            *ebiten.Image
 	defaultW, defaultH int
 }
@@ -35,7 +35,7 @@ func newLoadedAssets(w, h int) *loadedAssets {
 		images:       make(map[*Asset]*ebiten.Image),
 		placeholders: make(map[*Asset]bool),
 		sheets:       make(map[*Asset]sheetLoad),
-		checked:      make(map[*Animation]bool),
+		checked:      make(map[*SpriteAnimation]bool),
 		defaultW:     w,
 		defaultH:     h,
 	}
@@ -73,7 +73,7 @@ type sheetLoad struct {
 	err  error
 }
 
-// sheetData reads and parses an Animation's Data once, through openAsset
+// sheetData reads and parses a SpriteAnimation's Data once, through openAsset
 // so AssetFS applies, and hands back the same result after. A file that
 // cannot be read or parsed is an error, logged the first time.
 func (la *loadedAssets) sheetData(a *Asset) (*iwsprite.SheetData, error) {
@@ -98,7 +98,7 @@ func (la *loadedAssets) sheetData(a *Asset) (*iwsprite.SheetData, error) {
 // bindAnimation hands anim the contents of its Data if it has Data and is
 // not bound yet; an unreadable file leaves it unbound, playing its first
 // frame as the whole sheet.
-func (la *loadedAssets) bindAnimation(anim *Animation) {
+func (la *loadedAssets) bindAnimation(anim *SpriteAnimation) {
 	if anim.Bound() {
 		return
 	}

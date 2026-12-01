@@ -57,7 +57,7 @@ func (g *Game) Validate() error {
 
 // validatePictures checks every picture the game draws: no animated
 // background layer, with SceneView set no background wider than three
-// times SceneView, no Prop without a Picture, and every Animation checked
+// times SceneView, no Prop without a Picture, and every SpriteAnimation checked
 // against its files (see checkPicture).
 func (g *Game) validatePictures() error {
 	if g.SceneView < 0 {
@@ -100,13 +100,13 @@ func (g *Game) validatePictures() error {
 	return nil
 }
 
-// checkPicture checks an Animation against its files: its Data is read and
+// checkPicture checks a SpriteAnimation against its files: its Data is read and
 // bound, and must parse; its Tag must be in the Data; and a strip's width,
 // read from the image header, must divide into Frames. A file that does
 // not exist is not an error here — it is drawn as a placeholder, like any
-// missing asset — and neither is anything that is not an Animation.
+// missing asset — and neither is anything that is not a SpriteAnimation.
 func (g *Game) checkPicture(p Picture) error {
-	anim, ok := p.(*Animation)
+	anim, ok := p.(*SpriteAnimation)
 	if !ok || anim == nil {
 		return nil
 	}

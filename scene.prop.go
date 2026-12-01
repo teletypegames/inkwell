@@ -13,7 +13,7 @@ import (
 type Prop struct {
 	// Name tells the prop apart in log messages and errors.
 	Name string
-	// Picture is what the prop shows, a [Sprite] or an [Animation]; it may
+	// Picture is what the prop shows, a [Sprite] or a [SpriteAnimation]; it may
 	// not be nil.
 	Picture Picture
 	// At is the prop's feet, the bottom centre of its box, in screen

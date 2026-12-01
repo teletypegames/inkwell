@@ -524,7 +524,7 @@
 // the usual placeholder, a missing layer above it draws nothing, and an
 // empty Layers leaves the theme's backdrop showing. A layer above the
 // background may be animated, and Props place pictures in the scene; see
-// Animation below.
+// Sprite animation below.
 //
 // A nil Actors means the usual cast, Game.Player at that character's Start;
 // an empty non-nil slice is an empty scene. Only the current scene's cast is
@@ -698,8 +698,8 @@
 // up in the characters first and the speakers second, and a name found in
 // neither speaks in a bubble under its own name.
 //
-// Character.Poses gives one [Picture] — a [Sprite] or an [Animation], see
-// Animation below — per [Pose], and the engine picks the pose: PoseWalk
+// Character.Poses gives one [Picture] — a [Sprite] or a [SpriteAnimation], see
+// Sprite animation below — per [Pose], and the engine picks the pose: PoseWalk
 // while moving, PoseTalk while the character's line is up, PoseWait after
 // standing still for a while, PoseIdle otherwise — or whatever [SetPose]
 // holds until the character next walks or speaks. A pose the art does not
@@ -709,7 +709,7 @@
 // it last moved, and the frame is mirrored when the two differ; the facing
 // survives a save.
 //
-// # Animation
+// # Sprite animation
 //
 // Every picture slot but a scene's background takes a [Picture]: a
 // character's poses, an item's Sprite (in the inventory and on the
@@ -721,7 +721,7 @@
 // whole sheet is the one frame, so a still item is a Sprite with a Sheet
 // alone.
 //
-// An [Animation] is a strip: phases drawn side by side at equal width in
+// An [SpriteAnimation] is a strip: phases drawn side by side at equal width in
 // one row, which is what LibreSprite's sheet export and WarpEngine Paint's
 // ebitengine export (columns 0, the default) write. The code says how many
 // phases the strip has and how fast they play; Mode is [PlayLoop] (the
@@ -731,9 +731,9 @@
 //		Name: "paul",
 //		W:    24, H: 56,
 //		Poses: map[inkwell.Pose]inkwell.Picture{
-//			inkwell.PoseIdle: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "paul-idle", Path: "assets/sprite/paul_idle.png"}, Frames: 4, FPS: 4},
-//			inkwell.PoseWalk: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "paul-walk", Path: "assets/sprite/paul_walk.png"}, Frames: 8, FPS: 12},
-//			inkwell.PoseTalk: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "paul-talk", Path: "assets/sprite/paul_talk.png"}, Frames: 2, FPS: 6},
+//			inkwell.PoseIdle: &inkwell.SpriteAnimation{Sheet: &inkwell.Asset{Name: "paul-idle", Path: "assets/sprite/paul_idle.png"}, Frames: 4, FPS: 4},
+//			inkwell.PoseWalk: &inkwell.SpriteAnimation{Sheet: &inkwell.Asset{Name: "paul-walk", Path: "assets/sprite/paul_walk.png"}, Frames: 8, FPS: 12},
+//			inkwell.PoseTalk: &inkwell.SpriteAnimation{Sheet: &inkwell.Asset{Name: "paul-talk", Path: "assets/sprite/paul_talk.png"}, Frames: 2, FPS: 6},
 //		},
 //	})
 //
@@ -749,9 +749,9 @@
 //	var Officer = CharacterManager.Register(&inkwell.Character{
 //		Name: "officer_on_guard",
 //		Poses: map[inkwell.Pose]inkwell.Picture{
-//			inkwell.PoseIdle: &inkwell.Animation{Sheet: officerSheet, Data: officerData, Tag: "idle"},
-//			inkwell.PoseWalk: &inkwell.Animation{Sheet: officerSheet, Data: officerData, Tag: "walk"},
-//			inkwell.PoseTalk: &inkwell.Animation{Sheet: officerSheet, Data: officerData, Tag: "talk"},
+//			inkwell.PoseIdle: &inkwell.SpriteAnimation{Sheet: officerSheet, Data: officerData, Tag: "idle"},
+//			inkwell.PoseWalk: &inkwell.SpriteAnimation{Sheet: officerSheet, Data: officerData, Tag: "walk"},
+//			inkwell.PoseTalk: &inkwell.SpriteAnimation{Sheet: officerSheet, Data: officerData, Tag: "talk"},
 //		},
 //	})
 //
@@ -760,7 +760,7 @@
 //
 //	var MysteryTape = ItemManager.Register(&inkwell.Item{
 //		Name:   "mystery_tape",
-//		Sprite: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "tape", Path: "assets/item/tape.png"}, Frames: 6, FPS: 8},
+//		Sprite: &inkwell.SpriteAnimation{Sheet: &inkwell.Asset{Name: "tape", Path: "assets/item/tape.png"}, Frames: 6, FPS: 8},
 //	})
 //
 // A character's pose starts from its first frame whenever the pose
@@ -784,12 +784,12 @@
 //		Name: "alley",
 //		Layers: []inkwell.SceneLayer{
 //			{Asset: &inkwell.Asset{Name: "alley", Path: "assets/bg/alley.png"}, Z: -1},
-//			{Picture: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "alley-rain", Path: "assets/fg/alley_rain.png"}, Frames: 3, FPS: 10}, Z: 1},
+//			{Picture: &inkwell.SpriteAnimation{Sheet: &inkwell.Asset{Name: "alley-rain", Path: "assets/fg/alley_rain.png"}, Frames: 3, FPS: 10}, Z: 1},
 //		},
 //		Props: []inkwell.Prop{
-//			{Name: "neon", Picture: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "neon", Path: "assets/prop/neon.png"}, Frames: 2, FPS: 2},
+//			{Name: "neon", Picture: &inkwell.SpriteAnimation{Sheet: &inkwell.Asset{Name: "neon", Path: "assets/prop/neon.png"}, Frames: 2, FPS: 2},
 //				At: inkwell.Point{X: 512, Y: 120}, Z: -1},
-//			{Name: "lid", Picture: &inkwell.Animation{Sheet: &inkwell.Asset{Name: "lid", Path: "assets/prop/lid_fall.png"}, Frames: 5, FPS: 10, Mode: inkwell.PlayOnce},
+//			{Name: "lid", Picture: &inkwell.SpriteAnimation{Sheet: &inkwell.Asset{Name: "lid", Path: "assets/prop/lid_fall.png"}, Frames: 5, FPS: 10, Mode: inkwell.PlayOnce},
 //				At: inkwell.Point{X: 300, Y: 230}, When: inkwell.Given{Flag: "noodle_released"}},
 //		},
 //	})
@@ -1220,7 +1220,7 @@
 // It checks that StartScene and StartStage are set and registered; that a
 // Stage that holds has a registered Next; that every scene actor's character,
 // and every exit's target, is registered (a nil target means "back the way
-// you came"); that every picture can be drawn as written (see Animation);
+// you came"); that every picture can be drawn as written (see Sprite animation);
 // that Player, when set, is registered; that every achievement
 // has a When; and that the active theme is registered. Most of what such a
 // validator would check is a type here: a scene, an item or a dialog is

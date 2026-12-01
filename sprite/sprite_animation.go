@@ -11,12 +11,12 @@ import (
 	"git.teletypegames.org/engines/inkwell/inkbase"
 )
 
-// Animation is a strip: phases drawn side by side at equal width in one
+// SpriteAnimation is a strip: phases drawn side by side at equal width in one
 // row, as LibreSprite's and WarpEngine Paint's sheet export lays them out.
 // Frames says how many phases the strip holds and FPS how fast they play;
 // or Data names the Aseprite JSON exported beside the strip, and the frames,
 // their rectangles and their own durations come from the file instead.
-type Animation struct {
+type SpriteAnimation struct {
 	// Sheet is the strip.
 	Sheet *inkbase.Asset
 	// Frames is the number of phases on the strip, each the strip's width
@@ -34,7 +34,7 @@ type Animation struct {
 	// Data is the Aseprite JSON exported beside the strip. With it the
 	// frames, their rectangles and their durations come from the file, and
 	// Frames and FPS are ignored. The engine reads it on first use and
-	// hands it to [Animation.Bind].
+	// hands it to [SpriteAnimation.Bind].
 	Data *inkbase.Asset
 	// Tag plays only the frames of one frameTag in Data, in the tag's
 	// direction, so one sheet can hold several poses. Empty plays every
@@ -44,7 +44,7 @@ type Animation struct {
 	sheet *SheetData
 }
 
-// Playback is how an [Animation] plays its frames over time.
+// Playback is how a [SpriteAnimation] plays its frames over time.
 type Playback int
 
 const (
@@ -57,10 +57,10 @@ const (
 	PlayPingPong
 )
 
-// The errors [Animation.Check] reports; compare with [errors.Is].
+// The errors [SpriteAnimation.Check] reports; compare with [errors.Is].
 var (
 	// ErrMissingTag is a Tag the bound Data has no frameTag for, or a Tag
-	// on an Animation with no Data.
+	// on a SpriteAnimation with no Data.
 	ErrMissingTag = errors.New("sprite: animation tag not in its data")
 	// ErrStripWidth is a strip whose width Frames does not divide.
 	ErrStripWidth = errors.New("sprite: strip width not a multiple of Frames")
@@ -69,18 +69,18 @@ var (
 // Bind hands the animation the parsed contents of its Data; the engine
 // calls it on first use. A nil d unbinds it, and the animation plays as a
 // strip again only if Data is nil.
-func (a *Animation) Bind(d *SheetData) { a.sheet = d }
+func (a *SpriteAnimation) Bind(d *SheetData) { a.sheet = d }
 
 // Bound reports whether the animation has its Data's contents, or needs
 // none.
-func (a *Animation) Bound() bool { return a.Data == nil || a.sheet != nil }
+func (a *SpriteAnimation) Bound() bool { return a.Data == nil || a.sheet != nil }
 
 // Check reports what is wrong with the animation against a sheet sheetW
 // pixels wide: [ErrMissingTag] for a Tag its bound Data lacks, or a Tag
 // with no Data, and [ErrStripWidth] for a strip (no Data) whose width
 // Frames does not divide. A sheetW of 0 skips the width check, and an
 // unbound Data skips the tag check.
-func (a *Animation) Check(sheetW int) error {
+func (a *SpriteAnimation) Check(sheetW int) error {
 	if a.Tag != "" {
 		if a.Data == nil {
 			return fmt.Errorf("%w: tag %q but no Data", ErrMissingTag, a.Tag)
@@ -98,8 +98,8 @@ func (a *Animation) Check(sheetW int) error {
 }
 
 // SheetAsset is the strip the frames are cut from; nil for a nil
-// Animation.
-func (a *Animation) SheetAsset() *inkbase.Asset {
+// SpriteAnimation.
+func (a *SpriteAnimation) SheetAsset() *inkbase.Asset {
 	if a == nil {
 		return nil
 	}
@@ -107,7 +107,7 @@ func (a *Animation) SheetAsset() *inkbase.Asset {
 }
 
 // ArtFacing is the way the artwork looks, its Faces.
-func (a *Animation) ArtFacing() Facing {
+func (a *SpriteAnimation) ArtFacing() Facing {
 	if a == nil {
 		return FacingRight
 	}
@@ -116,8 +116,8 @@ func (a *Animation) ArtFacing() Facing {
 
 // FrameCount is the number of frames the animation plays: Frames for a
 // strip (1 for 0), the Tag's range or every frame of a bound Data, 1 while
-// Data is not bound yet, and 0 for a nil Animation.
-func (a *Animation) FrameCount() int {
+// Data is not bound yet, and 0 for a nil SpriteAnimation.
+func (a *SpriteAnimation) FrameCount() int {
 	if a == nil {
 		return 0
 	}
@@ -134,7 +134,7 @@ func (a *Animation) FrameCount() int {
 // span is the frame range of bound Data the animation plays and its
 // direction: the Tag's, or every frame forward when Tag is empty or
 // missing.
-func (a *Animation) span() (from, to int, dir string) {
+func (a *SpriteAnimation) span() (from, to int, dir string) {
 	if t, ok := a.sheet.Tags[a.Tag]; ok && a.Tag != "" {
 		return t.From, t.To, t.Direction
 	}
@@ -143,7 +143,7 @@ func (a *Animation) span() (from, to int, dir string) {
 
 // passLen is the number of steps in one pass, a ping-pong tag counted
 // there and back.
-func (a *Animation) passLen() int {
+func (a *SpriteAnimation) passLen() int {
 	n := a.FrameCount()
 	if a.Data != nil && a.sheet != nil && n >= 2 {
 		if _, _, dir := a.span(); dir == DirPingPong || dir == DirPingPongReverse {
@@ -154,7 +154,7 @@ func (a *Animation) passLen() int {
 }
 
 // step is the sheet frame shown at step i of one pass.
-func (a *Animation) step(i int) int {
+func (a *SpriteAnimation) step(i int) int {
 	if a.Data == nil || a.sheet == nil {
 		return i
 	}
@@ -178,7 +178,7 @@ func (a *Animation) step(i int) int {
 }
 
 // stepTime is how long step i of one pass shows, in seconds.
-func (a *Animation) stepTime(i int) float64 {
+func (a *SpriteAnimation) stepTime(i int) float64 {
 	if a.Data == nil {
 		if a.FPS <= 0 {
 			return 0
@@ -194,7 +194,7 @@ func (a *Animation) stepTime(i int) float64 {
 // Duration is one pass through the frames in seconds, a ping-pong tag
 // counted there and back; 0 for a still or an animation that never
 // advances. Mode does not change it.
-func (a *Animation) Duration() float64 {
+func (a *SpriteAnimation) Duration() float64 {
 	if a.FrameCount() <= 1 {
 		return 0
 	}
@@ -209,7 +209,7 @@ func (a *Animation) Duration() float64 {
 // played as Mode says: looping, once and holding the last, or back and
 // forth. A still, an FPS of 0, or Data whose durations are all 0 shows the
 // first frame throughout.
-func (a *Animation) FrameAt(elapsed float64) int {
+func (a *SpriteAnimation) FrameAt(elapsed float64) int {
 	if a == nil {
 		return 0
 	}
@@ -247,7 +247,7 @@ func (a *Animation) FrameAt(elapsed float64) int {
 }
 
 // walk is the step of one pass of n steps showing at t seconds into it.
-func (a *Animation) walk(t float64, n int) int {
+func (a *SpriteAnimation) walk(t float64, n int) int {
 	for i := range n {
 		d := a.stepTime(i)
 		if t < d {
@@ -262,11 +262,11 @@ func (a *Animation) walk(t float64, n int) int {
 // to img's bounds: for a strip, the frame-th of Frames equal columns of
 // the full height; with bound Data, the frame's rectangle from the file.
 // A frame out of range, or Data not bound yet, is the whole of img.
-func (a *Animation) FrameRect(img *ebiten.Image, frame int) image.Rectangle {
+func (a *SpriteAnimation) FrameRect(img *ebiten.Image, frame int) image.Rectangle {
 	return a.rectIn(img.Bounds(), frame)
 }
 
-func (a *Animation) rectIn(b image.Rectangle, frame int) image.Rectangle {
+func (a *SpriteAnimation) rectIn(b image.Rectangle, frame int) image.Rectangle {
 	if a.Data == nil {
 		return stripRect(b, a.Frames, frame)
 	}
