@@ -1,6 +1,7 @@
 package sprite
 
 import (
+	"fmt"
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -16,6 +17,9 @@ import (
 type Picture interface {
 	// SheetAsset is the sheet the frames are cut from.
 	SheetAsset() *inkbase.Asset
+	// LayerAssets are further sheets the size of the sheet, cut into the
+	// same frames and drawn over it in order; nil for a single sheet.
+	LayerAssets() []*inkbase.Asset
 	// ArtFacing is the way the artwork looks; a character facing the
 	// other way is drawn mirrored.
 	ArtFacing() Facing
@@ -34,3 +38,18 @@ var (
 	_ Picture = (*Sprite)(nil)
 	_ Picture = (*SpriteAnimation)(nil)
 )
+
+// CheckLayers reports [ErrLayerSize] for the first layer whose size is not
+// sheet's, naming it by its index in layers; a zero size, a sheet or layer
+// that could not be read, is skipped.
+func CheckLayers(sheet image.Point, layers []image.Point) error {
+	if sheet == (image.Point{}) {
+		return nil
+	}
+	for i, l := range layers {
+		if l != (image.Point{}) && l != sheet {
+			return fmt.Errorf("%w: layer %d is %dx%d, the sheet %dx%d", ErrLayerSize, i, l.X, l.Y, sheet.X, sheet.Y)
+		}
+	}
+	return nil
+}

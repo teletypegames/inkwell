@@ -50,8 +50,8 @@ const (
 // their lowercase spelling.
 const waitAfter = iwsprite.WaitAfter
 
-// drawPicture paints the frame of p showing after elapsed seconds into the
-// box at x, y of w by h, mirrored when facing is not the way the artwork
+// drawPicture paints the frame of p showing after elapsed seconds, its
+// sheet and then each of its layers, into the box at x, y of w by h, mirrored when facing is not the way the artwork
 // looks. It reports false when there is nothing to draw — no picture, or a
 // sheet that could not be read — so the caller can fall back to a
 // placeholder.
@@ -65,7 +65,6 @@ func drawPicture(dst *ebiten.Image, g *Game, p Picture, elapsed float64, facing 
 	if fw <= 0 || fh <= 0 {
 		return false
 	}
-	sub := img.SubImage(r).(*ebiten.Image)
 	op := &ebiten.DrawImageOptions{}
 	if facing != p.ArtFacing() {
 		op.GeoM.Scale(-w/float64(fw), h/float64(fh))
@@ -74,8 +73,40 @@ func drawPicture(dst *ebiten.Image, g *Game, p Picture, elapsed float64, facing 
 		op.GeoM.Scale(w/float64(fw), h/float64(fh))
 		op.GeoM.Translate(x, y)
 	}
-	dst.DrawImage(sub, op)
+	for _, sheet := range g.pictureSheets(p, img) {
+		dst.DrawImage(sheet.SubImage(r).(*ebiten.Image), op)
+	}
 	return true
+}
+
+// pictureSheets is p's sheet img followed by the loaded sheets of its
+// Layers, in drawing order. A layer that could not be read is left out,
+// and so is one not the size of img, logged the first time.
+func (g *Game) pictureSheets(p Picture, img *ebiten.Image) []*ebiten.Image {
+	layers := p.LayerAssets()
+	if len(layers) == 0 {
+		return []*ebiten.Image{img}
+	}
+	sheets := make([]*ebiten.Image, 1, len(layers)+1)
+	sheets[0] = img
+	for _, a := range layers {
+		if a == nil {
+			continue
+		}
+		l := g.loaded.image(a)
+		if g.loaded.isPlaceholder(a) {
+			continue
+		}
+		if l.Bounds().Size() != img.Bounds().Size() {
+			if !g.loaded.layerFaults[a] {
+				g.loaded.layerFaults[a] = true
+				logf("layer %q: %v, not the %v of its sheet; left out", a.Name, l.Bounds().Size(), img.Bounds().Size())
+			}
+			continue
+		}
+		sheets = append(sheets, l)
+	}
+	return sheets
 }
 
 // pictureSheet is p's sheet, loaded, with a SpriteAnimation's Data bound and the

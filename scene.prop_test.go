@@ -126,6 +126,8 @@ func TestValidatePictures(t *testing.T) {
 	if err := os.WriteFile(data, []byte(`{"frames": [{"frame": {"x": 0, "y": 0, "w": 48, "h": 20}, "duration": 100}, {"frame": {"x": 48, "y": 0, "w": 48, "h": 20}, "duration": 100}], "meta": {"frameTags": [{"name": "idle", "from": 0, "to": 1}]}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	small := filepath.Join(dir, "small.png")
+	writePNG(t, small, 48, 20)
 	bad := filepath.Join(dir, "bad.json")
 	if err := os.WriteFile(bad, []byte(`{"frames": `), 0o644); err != nil {
 		t.Fatal(err)
@@ -172,6 +174,14 @@ func TestValidatePictures(t *testing.T) {
 		{"data that does not parse", func(g *Game, s *Scene) {
 			g.ItemManager.Register(&Item{Name: "tape", Sprite: &SpriteAnimation{Sheet: &Asset{Name: "s", Path: strip}, Data: &Asset{Name: "d", Path: bad}}})
 		}, ErrBadPicture},
+		{"layers the size of the sheet", func(g *Game, s *Scene) {
+			g.CharacterManager.Register(&Character{Name: "c", Poses: map[Pose]Picture{
+				PoseIdle: &SpriteAnimation{Sheet: &Asset{Name: "s", Path: strip}, Layers: []*Asset{{Name: "l", Path: strip}, {Name: "gone", Path: filepath.Join(dir, "none.png")}}, Frames: 4, FPS: 4},
+			}})
+		}, nil},
+		{"layer of another size", func(g *Game, s *Scene) {
+			g.ItemManager.Register(&Item{Name: "tape", Sprite: &Sprite{Sheet: &Asset{Name: "s", Path: strip}, Layers: []*Asset{{Name: "l", Path: small}}}})
+		}, iwsprite.ErrLayerSize},
 		{"a sprite item", func(g *Game, s *Scene) {
 			g.ItemManager.Register(&Item{Name: "tape", Sprite: &Sprite{Sheet: &Asset{Name: "s", Path: strip}}})
 		}, nil},
@@ -188,5 +198,31 @@ func TestValidatePictures(t *testing.T) {
 		case c.want != nil && !errors.Is(err, ErrBadPicture):
 			t.Errorf("%s: %v is not ErrBadPicture", c.name, err)
 		}
+	}
+}
+
+func TestPictureSheetsStackTheLayers(t *testing.T) {
+	dir := t.TempDir()
+	body, coat, small := filepath.Join(dir, "body.png"), filepath.Join(dir, "coat.png"), filepath.Join(dir, "small.png")
+	writePNG(t, body, 96, 20)
+	writePNG(t, coat, 96, 20)
+	writePNG(t, small, 48, 20)
+	g := NewGame("t", 320, 200)
+	coatAsset := &Asset{Name: "coat", Path: coat}
+	p := &SpriteAnimation{
+		Sheet:  &Asset{Name: "body", Path: body},
+		Layers: []*Asset{nil, {Name: "gone", Path: filepath.Join(dir, "none.png")}, {Name: "small", Path: small}, coatAsset},
+		Frames: 4,
+	}
+	img, ok := g.pictureSheet(p)
+	if !ok {
+		t.Fatal("sheet did not load")
+	}
+	sheets := g.pictureSheets(p, img)
+	if len(sheets) != 2 || sheets[0] != img || sheets[1] != g.loaded.image(coatAsset) {
+		t.Errorf("sheets %v, want the body then the coat", sheets)
+	}
+	if got := g.pictureSheets(&Sprite{Sheet: p.Sheet}, img); len(got) != 1 {
+		t.Errorf("no layers: %d sheets", len(got))
 	}
 }

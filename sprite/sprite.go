@@ -25,6 +25,10 @@ type Sprite struct {
 	// Faces is the way the artwork looks. A character walking the other way
 	// is drawn mirrored, so one sheet serves both directions.
 	Faces Facing
+	// Layers are further sheets the size of Sheet, cut by the same Frames
+	// and drawn over it in order: a still built from several PNGs, or a
+	// sequence whose parts are drawn on separate sheets.
+	Layers []*inkbase.Asset
 }
 
 // Facing is left or right; the sheet is drawn as it is when the character
@@ -105,6 +109,15 @@ func (s *Sprite) SheetAsset() *inkbase.Asset {
 		return nil
 	}
 	return s.Sheet
+}
+
+// LayerAssets is the sprite's Layers, drawn over its Sheet in order; nil
+// for a nil Sprite.
+func (s *Sprite) LayerAssets() []*inkbase.Asset {
+	if s == nil {
+		return nil
+	}
+	return s.Layers
 }
 
 // ArtFacing is the way the sprite's artwork looks, its Faces.

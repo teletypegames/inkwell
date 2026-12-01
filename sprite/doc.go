@@ -4,7 +4,8 @@
 // # Pictures
 //
 // A [Picture] is what an image slot shows: a still or a sequence of frames
-// cut from one sheet. It names its sheet, the way its artwork faces, how
+// cut from one sheet, with further layer sheets drawn over it. It names its
+// sheet and its layers, the way its artwork faces, how
 // many frames it plays, which frame shows after so many seconds, where that
 // frame is on the sheet, and how long one pass takes. Two types are
 // Pictures.
@@ -37,6 +38,18 @@
 // [SpriteAnimation.Check] reports what cannot play as written: [ErrMissingTag]
 // for a Tag the Data lacks, [ErrStripWidth] for a strip whose width Frames
 // does not divide.
+//
+// # Layers
+//
+// Both types take Layers: further sheets the size of Sheet, cut into the
+// same frames, played on the same clock and drawn over the sheet in order,
+// so a picture can be several PNGs — or several multi-phase strips — on
+// top of each other:
+//
+//	walk := &sprite.SpriteAnimation{Sheet: body, Layers: []*inkbase.Asset{coat, eyes}, Frames: 8, FPS: 12}
+//
+// [CheckLayers] reports [ErrLayerSize] for a layer whose size is not the
+// sheet's.
 //
 // # Poses and facing
 //

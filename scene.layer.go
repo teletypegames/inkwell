@@ -126,7 +126,8 @@ func drawClipped(dst *ebiten.Image, g *Game, img *ebiten.Image, op *ebiten.DrawI
 	dst.DrawImage(img, op)
 }
 
-// drawPictureLayer paints the current frame of an animated layer at the
+// drawPictureLayer paints the current frame of an animated layer, its sheet
+// and then each of the picture's own layers, at the
 // background's placement geo, CameraX cam to the left, so a frame of the
 // background's size covers it exactly; with no background the frame is
 // fitted by its own size. Under FitCover it is clipped to the scene area.
@@ -146,5 +147,7 @@ func drawPictureLayer(dst *ebiten.Image, g *Game, p Picture, geo sceneGeometry, 
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Scale(geo.sx, geo.sy)
 	op.GeoM.Translate(geo.x-cam, geo.y)
-	drawClipped(dst, g, img.SubImage(r).(*ebiten.Image), op)
+	for _, sheet := range g.pictureSheets(p, img) {
+		drawClipped(dst, g, sheet.SubImage(r).(*ebiten.Image), op)
+	}
 }

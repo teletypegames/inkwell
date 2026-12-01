@@ -26,6 +26,7 @@ type loadedAssets struct {
 	placeholders       map[*Asset]bool
 	sheets             map[*Asset]sheetLoad
 	checked            map[*SpriteAnimation]bool
+	layerFaults        map[*Asset]bool
 	missing            *ebiten.Image
 	defaultW, defaultH int
 }
@@ -36,6 +37,7 @@ func newLoadedAssets(w, h int) *loadedAssets {
 		placeholders: make(map[*Asset]bool),
 		sheets:       make(map[*Asset]sheetLoad),
 		checked:      make(map[*SpriteAnimation]bool),
+		layerFaults:  make(map[*Asset]bool),
 		defaultW:     w,
 		defaultH:     h,
 	}
@@ -120,16 +122,22 @@ func readAsset(path string) ([]byte, error) {
 // imageWidth is the width of the picture at path read from its header
 // alone, or 0 when it cannot be read.
 func imageWidth(path string) int {
+	return imageSize(path).X
+}
+
+// imageSize is the size of the picture at path read from its header alone,
+// or the zero point when it cannot be read.
+func imageSize(path string) image.Point {
 	f, err := openAsset(path)
 	if err != nil {
-		return 0
+		return image.Point{}
 	}
 	defer f.Close()
 	cfg, _, err := image.DecodeConfig(f)
 	if err != nil {
-		return 0
+		return image.Point{}
 	}
-	return cfg.Width
+	return image.Pt(cfg.Width, cfg.Height)
 }
 
 func loadImageFile(path string) *ebiten.Image {

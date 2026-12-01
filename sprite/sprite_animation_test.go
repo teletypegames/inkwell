@@ -257,3 +257,29 @@ func TestSpriteIsAPicture(t *testing.T) {
 		t.Fatal("nil sprite")
 	}
 }
+
+func TestCheckLayers(t *testing.T) {
+	sheet := image.Pt(96, 20)
+	if err := CheckLayers(sheet, []image.Point{{96, 20}, {}, {96, 20}}); err != nil {
+		t.Errorf("same size and an unread layer: %v", err)
+	}
+	if err := CheckLayers(sheet, []image.Point{{96, 20}, {96, 21}}); !errors.Is(err, ErrLayerSize) {
+		t.Errorf("taller layer: %v, want ErrLayerSize", err)
+	}
+	if err := CheckLayers(image.Point{}, []image.Point{{1, 1}}); err != nil {
+		t.Errorf("unread sheet: %v", err)
+	}
+}
+
+func TestLayerAssets(t *testing.T) {
+	l := []*inkbase.Asset{{Name: "eyes"}}
+	var pics = []Picture{&Sprite{Layers: l}, &SpriteAnimation{Layers: l}}
+	for _, p := range pics {
+		if got := p.LayerAssets(); len(got) != 1 || got[0].Name != "eyes" {
+			t.Errorf("%T layers %v", p, got)
+		}
+	}
+	if (*Sprite)(nil).LayerAssets() != nil || (*SpriteAnimation)(nil).LayerAssets() != nil {
+		t.Error("nil pictures have layers")
+	}
+}

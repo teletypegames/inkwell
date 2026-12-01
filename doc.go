@@ -794,6 +794,32 @@
 //		},
 //	})
 //
+// Both Picture types may be built from several sheets drawn on top of each
+// other. Layers lists further sheets the size of Sheet; each is cut into
+// the same frames, plays on the same clock, mirrors and scales with it,
+// and is drawn over the sheet and the layers before it, in order. A Sprite
+// with layers is a still (or a hand-cut sequence) made of several PNGs; a
+// SpriteAnimation with layers is several multi-phase strips — a body, the
+// clothes over it, the eyes on top — so a part can be redrawn or swapped
+// without touching the others:
+//
+//	inkwell.PoseWalk: &inkwell.SpriteAnimation{
+//		Sheet:  &inkwell.Asset{Name: "paul-walk-body", Path: "assets/sprite/paul_walk_body.png"},
+//		Layers: []*inkwell.Asset{
+//			{Name: "paul-walk-coat", Path: "assets/sprite/paul_walk_coat.png"},
+//			{Name: "paul-walk-eyes", Path: "assets/sprite/paul_walk_eyes.png"},
+//		},
+//		Frames: 8, FPS: 12,
+//	},
+//
+//	Sprite: &inkwell.Sprite{
+//		Sheet:  &inkwell.Asset{Name: "tape", Path: "assets/item/tape.png"},
+//		Layers: []*inkwell.Asset{{Name: "tape-label", Path: "assets/item/tape_label.png"}},
+//	},
+//
+// A layer file that is missing is left out; one of another size than the
+// sheet is a Validate error, and left out (logged once) while the game runs.
+//
 // The drawing side: a new animation is an .aseprite file under assets_src/
 // with its frames and tags, drawn in LibreSprite or WarpEngine Paint. Paint
 // exports it as we.paint.json says,
@@ -805,8 +831,8 @@
 //
 // [Game.Validate] reports, wrapped in [ErrBadPicture], an animated
 // background layer, a Prop with no Picture, Data that does not parse, a Tag
-// the Data lacks, and a strip whose width (read from the PNG header) its
-// Frames does not divide. A file that is missing is not an error there —
+// the Data lacks, a strip whose width (read from the PNG header) its
+// Frames does not divide, and a layer sheet not the size of its sheet. A file that is missing is not an error there —
 // it draws as a placeholder like any asset — and while the game runs a
 // fault found at the first draw is logged once rather than fatal.
 //

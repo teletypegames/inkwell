@@ -30,6 +30,10 @@ type SpriteAnimation struct {
 	// Faces is the way the artwork looks; a character facing the other way
 	// is drawn mirrored.
 	Faces Facing
+	// Layers are further strips the size of Sheet, cut into the same frames
+	// and drawn over it in order, on the same clock: a character's body,
+	// clothes and eyes drawn as separate multi-phase PNGs.
+	Layers []*inkbase.Asset
 
 	// Data is the Aseprite JSON exported beside the strip. With it the
 	// frames, their rectangles and their durations come from the file, and
@@ -64,6 +68,9 @@ var (
 	ErrMissingTag = errors.New("sprite: animation tag not in its data")
 	// ErrStripWidth is a strip whose width Frames does not divide.
 	ErrStripWidth = errors.New("sprite: strip width not a multiple of Frames")
+	// ErrLayerSize is a layer sheet whose size is not its picture's Sheet's;
+	// see [CheckLayers].
+	ErrLayerSize = errors.New("sprite: layer not the size of its sheet")
 )
 
 // Bind hands the animation the parsed contents of its Data; the engine
@@ -104,6 +111,15 @@ func (a *SpriteAnimation) SheetAsset() *inkbase.Asset {
 		return nil
 	}
 	return a.Sheet
+}
+
+// LayerAssets is the animation's Layers, drawn over its Sheet in order;
+// nil for a nil SpriteAnimation.
+func (a *SpriteAnimation) LayerAssets() []*inkbase.Asset {
+	if a == nil {
+		return nil
+	}
+	return a.Layers
 }
 
 // ArtFacing is the way the artwork looks, its Faces.

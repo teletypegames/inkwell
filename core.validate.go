@@ -3,7 +3,10 @@ package inkwell
 import (
 	"errors"
 	"fmt"
+	"image"
 	"io/fs"
+
+	iwsprite "git.teletypegames.org/engines/inkwell/sprite"
 )
 
 // Validate cross-checks what the types cannot: that the game has somewhere
@@ -100,12 +103,34 @@ func (g *Game) validatePictures() error {
 	return nil
 }
 
-// checkPicture checks a SpriteAnimation against its files: its Data is read and
-// bound, and must parse; its Tag must be in the Data; and a strip's width,
-// read from the image header, must divide into Frames. A file that does
-// not exist is not an error here — it is drawn as a placeholder, like any
-// missing asset — and neither is anything that is not a SpriteAnimation.
+// checkPicture checks a picture against its files: every layer sheet must
+// be the size of the sheet, both read from the image headers (see
+// checkAnimation for what a SpriteAnimation must also pass). A file that
+// does not exist is not an error here — it is drawn as a placeholder, like
+// any missing asset, and a missing layer is left out.
 func (g *Game) checkPicture(p Picture) error {
+	if p == nil {
+		return nil
+	}
+	if layers := p.LayerAssets(); len(layers) > 0 && p.SheetAsset() != nil {
+		sizes := make([]image.Point, len(layers))
+		for i, l := range layers {
+			if l != nil {
+				sizes[i] = imageSize(l.Path)
+			}
+		}
+		if err := iwsprite.CheckLayers(imageSize(p.SheetAsset().Path), sizes); err != nil {
+			return err
+		}
+	}
+	return g.checkAnimation(p)
+}
+
+// checkAnimation checks a SpriteAnimation against its files: its Data is
+// read and bound, and must parse; its Tag must be in the Data; and a
+// strip's width, read from the image header, must divide into Frames.
+// Anything that is not a SpriteAnimation passes.
+func (g *Game) checkAnimation(p Picture) error {
 	anim, ok := p.(*SpriteAnimation)
 	if !ok || anim == nil {
 		return nil
