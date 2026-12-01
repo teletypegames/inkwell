@@ -34,7 +34,7 @@ func drawScene(dst *ebiten.Image, g *Game, s *Scene) {
 		layer := layers[next]
 		g.loaded.image(layer.Asset)
 		if next == 0 || !g.loaded.isPlaceholder(layer.Asset) {
-			drawFullScreen(dst, g, layer.Asset)
+			drawLayer(dst, g, layer.Asset)
 		}
 		next++
 	}

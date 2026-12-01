@@ -105,6 +105,11 @@ type Game struct {
 	// window. 0 means 4.
 	WindowScale int
 
+	// SceneFit is how a scene's layers meet the screen: FitStretch (the
+	// zero value) stretches each over the whole window, FitCover scales it
+	// in proportion to cover SceneArea and cuts off the rest.
+	SceneFit SceneFit
+
 	State     *State
 	Inventory *Inventory
 	Audio     *AudioPlayer

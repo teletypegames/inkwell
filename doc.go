@@ -234,6 +234,11 @@
 //   - ExitLook and ExitTake answer look and take on every exit, and
 //     UseWithFail answers an item used on a hotspot nobody paired it with.
 //   - WindowScale multiplies the resolution for the window; 0 means 4.
+//   - SceneFit says how a scene's layers meet the screen: [FitStretch]
+//     (the default) stretches each over the whole window, [FitCover] keeps
+//     its proportions and covers SceneArea, cutting off what falls
+//     outside — a picture painted smaller than the area, such as 320×150
+//     pixel art in a 640×242 area, grows with the window.
 //   - MaxLogLines bounds the chat log; 0 keeps every line.
 //   - App names the game to the machine (its settings directory, its
 //     localStorage prefix) and Store overrides where settings and saves go.

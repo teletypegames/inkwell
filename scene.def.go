@@ -7,7 +7,8 @@ type Scene struct {
 	Name string
 	// Title is the human-readable name a TopBar shows; empty shows Name.
 	Title Text
-	// Layers is the picture, in planes: every one a full-screen image at a
+	// Layers is the picture, in planes: every one an image fitted to the
+	// screen as [Game.SceneFit] says (the whole window by default), at a
 	// depth Z, with the cast at 0. A negative Z is behind every character —
 	// the background is -1 — and a positive Z is in front of every
 	// character, a foreground the player walks behind. Nothing here leaves
