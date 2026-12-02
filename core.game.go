@@ -113,12 +113,17 @@ type Game struct {
 	// SceneView is the width, in the background picture's own pixels, that
 	// the screen shows of a scene; 0 turns scrolling off. With it set, the
 	// picture scale is reckoned as if every background were SceneView
-	// pixels wide, so a wider background — at most three times SceneView,
-	// which Validate checks — is drawn wider than the screen and a camera
-	// follows Player across it. Positions in a scene stay in screen units,
-	// measured as if the camera sat at 0; see the package documentation,
-	// Scrolling scenes, and [Game.CameraX].
+	// pixels wide, so a wider background is drawn wider than the screen and
+	// a camera follows Player across it. Positions in a scene stay in screen
+	// units, measured as if the camera sat at 0; see the package
+	// documentation, Scrolling scenes, and [Game.CameraX].
 	SceneView int
+
+	// MaxSceneWidth is the widest a scene's background may be, in the
+	// picture's own pixels; Validate reports a wider one, reading the width
+	// from the image header. 0, the zero value, sets no limit: how wide a
+	// scene may scroll is the game's choice, not the engine's.
+	MaxSceneWidth int
 
 	State     *State
 	Inventory *Inventory

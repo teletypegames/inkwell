@@ -237,11 +237,12 @@
 //   - SceneFit says how a scene's layers meet the screen: [FitStretch]
 //     (the default) stretches each over the whole window, [FitCover] keeps
 //     its proportions and covers SceneArea, cutting off what falls
-//     outside — a picture painted smaller than the area, such as 320×150
-//     pixel art in a 640×242 area, grows with the window.
+//     outside — a picture painted smaller than the area, such as low
+//     resolution pixel art, grows with the window.
 //   - SceneView, when set, is how many of a background's own pixels wide
 //     the screen shows; a wider background scrolls under a camera that
-//     follows Player. See Scrolling scenes below.
+//     follows Player. MaxSceneWidth, when set, is the widest background
+//     Validate lets through. See Scrolling scenes below.
 //   - MaxLogLines bounds the chat log; 0 keeps every line.
 //   - App names the game to the machine (its settings directory, its
 //     localStorage prefix) and Store overrides where settings and saves go.
@@ -610,17 +611,22 @@
 //
 // A scene's background may be wider than the screen — a street, a long
 // corridor — when [Game.SceneView] is set. SceneView is the width, in the
-// background picture's own pixels, that the screen shows: a game whose
-// backgrounds are 320×150 pixel art drawn with FitCover into a 640×242
-// SceneArea sets 320. The picture scale is then reckoned as if every
-// background were SceneView pixels wide, by the usual FitCover or
-// FitStretch rule, so a 960×150 background is drawn at 2× as well, 1920
-// screen units wide, and the screen shows a 640-unit window of it. A
-// background may be at most three times SceneView wide; [Game.Validate]
-// reports a wider one as [ErrBadPicture], reading the width from the image
-// header. A SceneView of 0 turns all of this off, and a scene whose
-// background is not wider than SceneView never scrolls, so it is drawn and
-// played exactly as without it.
+// background picture's own pixels, that the screen shows; the game picks
+// it to match the width its backgrounds are painted at for one screen. The
+// picture scale is then reckoned as if every background were SceneView
+// pixels wide, by the usual FitCover or FitStretch rule, and a wider
+// background is drawn at that same scale, wider than the screen, with the
+// screen showing a SceneArea-wide window of it. For example, a game that
+// paints one screen 200 pixels wide into a 600-unit SceneArea sets
+// SceneView 200: everything is drawn at 3×, and a 500-pixel background is
+// 1500 units wide.
+//
+// How wide a background may be is the game's choice. [Game.MaxSceneWidth],
+// when set, is the widest one [Game.Validate] lets through, in the
+// picture's own pixels — a wider one is [ErrBadPicture], the width read
+// from the image header; 0 sets no limit. A SceneView of 0 turns scrolling
+// off, and a scene whose background is not wider than SceneView never
+// scrolls, so it is drawn and played exactly as without it.
 //
 // Positions in a scene stay in screen units. Everything placed in it — an
 // actor's At and a character's Start, walks and walkboxes, hotspot areas,
@@ -771,7 +777,7 @@
 // A scene's background, its lowest layer, stays a still Asset. A layer
 // above it may be a Picture instead, and its frames are fitted exactly as
 // the background is, at the background image's scale and corner: under
-// [FitCover] a 320×150 frame over a 320×150 background lies on it pixel for
+// [FitCover] a frame the size of the background lies on it pixel for
 // pixel. A [Prop] is a picture placed in the scene, its feet At a screen
 // point like a character's. A zero W or H is the frame's own size times the
 // scene's picture scale — the factor the background is fitted by, the same

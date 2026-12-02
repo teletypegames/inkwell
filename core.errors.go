@@ -23,8 +23,8 @@ var (
 	// animated background layer, a Prop with no Picture, a SpriteAnimation whose
 	// Tag its Data lacks, whose Data cannot be parsed, or whose strip width
 	// its Frames does not divide, a layer sheet not the size of its picture's
-	// sheet; and, with Game.SceneView set, a negative
-	// SceneView or a background wider than three times SceneView.
+	// sheet; a negative Game.SceneView or Game.MaxSceneWidth; and, with
+	// MaxSceneWidth set, a background wider than it.
 	ErrBadPicture = errors.New("inkwell: bad picture")
 	// ErrNotStored is what a Store's Read returns for a key nothing has
 	// written yet.

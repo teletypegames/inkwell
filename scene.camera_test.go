@@ -210,27 +210,36 @@ func TestExitStripsSitOnTheWorldEdges(t *testing.T) {
 func TestValidateSceneWidth(t *testing.T) {
 	dir := t.TempDir()
 	for _, c := range []struct {
-		w    int
-		view int
-		want error
+		w     int
+		view  int
+		limit int
+		want  error
 	}{
-		{960, 320, nil},
-		{961, 320, ErrBadPicture},
-		{2000, 0, nil},
+		{960, 320, 960, nil},
+		{961, 320, 960, ErrBadPicture},
+		{2000, 320, 0, nil},
+		{5000, 0, 0, nil},
+		{700, 0, 600, ErrBadPicture},
 	} {
 		bg := filepath.Join(dir, "bg.png")
 		writePNG(t, bg, c.w, 150)
 		g, s := validGame()
 		g.SceneView = c.view
+		g.MaxSceneWidth = c.limit
 		s.Layers = []SceneLayer{{Asset: &Asset{Name: "bg", Path: bg}, Z: -1}}
 		err := g.Validate()
 		if c.want == nil && err != nil || c.want != nil && !errors.Is(err, c.want) {
-			t.Errorf("%d px under SceneView %d: %v, want %v", c.w, c.view, err, c.want)
+			t.Errorf("%d px under SceneView %d, MaxSceneWidth %d: %v, want %v", c.w, c.view, c.limit, err, c.want)
 		}
 	}
-	g, _ := validGame()
-	g.SceneView = -1
-	if err := g.Validate(); !errors.Is(err, ErrBadPicture) {
-		t.Errorf("negative SceneView: %v", err)
+	for _, edit := range []func(g *Game){
+		func(g *Game) { g.SceneView = -1 },
+		func(g *Game) { g.MaxSceneWidth = -1 },
+	} {
+		g, _ := validGame()
+		edit(g)
+		if err := g.Validate(); !errors.Is(err, ErrBadPicture) {
+			t.Errorf("negative setting: %v", err)
+		}
 	}
 }
